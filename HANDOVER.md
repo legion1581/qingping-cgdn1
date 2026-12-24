@@ -649,3 +649,4 @@ Still open:
 - Public repo prep: LICENSE (MIT, as the README already said), NOTICE.md, README rewritten
   for users at the top, assets/hero.png and assets/demo.gif (from the emulator).
 - Soak (emulator, 12 min): 22 cycles, 0 failures, 0 resets; internal free 173 KB.
+- Installed on the unit 2026-12-24 from the GitHub release asset (miio_fw2; 0.2.32 kept in miio_fw1): boots clean, HomeKit paired (chip), battery 100 % on USB, update check reaches GitHub (latest 0.2.33, up to date), proxy flags 103, 25 devices / 136 adverts in 15 s, internal free 136 KB (low 129 KB).
