@@ -13,6 +13,7 @@
 
 typedef struct {
   int wifi;        // 0 hidden, 1..4 arcs shown (4 = full icon)
+  bool bt;         // Bluetooth rune right of the Wi-Fi icon (Home Assistant is using the proxy)
   bool usb;        // charge bolt (stock shows it whenever USB is present)
   int battery;     // 0..100 %
   int page, pages; // page indicator

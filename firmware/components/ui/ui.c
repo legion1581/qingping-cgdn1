@@ -22,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "board.h"
+#include "btproxy.h"
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -224,6 +225,13 @@ static int wifi_icon(void) {
   if (n.ap_on) return (now_ms() / 600) & 1 ? 4 : 0;   // setup mode: blinking
   if (n.ssid[0]) return 1 + (int)((now_ms() / 400) % 4);  // connecting: arcs build up
   return 0;
+}
+
+// The Bluetooth rune shows while Home Assistant is connected to the proxy and receiving.
+static bool bt_icon(void) {
+  btproxy_status_t b;
+  btproxy_status(&b);
+  return b.on && b.scanning && b.subscribed > 0;
 }
 
 // Shortens s with ".." until it fits maxw pixels in f.
@@ -437,7 +445,7 @@ static void render(int p, uint8_t *fb, bool header, int dx, int dy) {
     return;
   }
   if (header) {
-    stockui_header_t h = {.wifi = wifi_icon(), .usb = d.usb, .battery = d.battery_mv ? d.battery_pct : 100,
+    stockui_header_t h = {.wifi = wifi_icon(), .bt = bt_icon(), .usb = d.usb, .battery = d.battery_mv ? d.battery_pct : 100,
                           .page = page_index(p), .pages = n_pages()};
     stockui_header(&h);
   }

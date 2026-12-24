@@ -403,7 +403,24 @@ static void battery(int pct) {
   }
 }
 
+// Bluetooth rune, 7 x 13, 1 px lines in 45 degree steps (bit 6 = left column).
+static const uint8_t BT_RUNE[13] = {0x08, 0x0c, 0x0a, 0x49, 0x2a, 0x1c, 0x08,
+                                    0x1c, 0x2a, 0x49, 0x0a, 0x0c, 0x08};
+#define BT_X 30
+#define BT_Y 6
+
+static void bt_rune(void) {
+  for (int r = 0; r < 13; r++) {
+    for (int c = 0; c < 7; c++) {
+      if (BT_RUNE[r] & (0x40 >> c)) gfx_fill(BT_X + c, BT_Y + r, 1, 1, LEVEL);
+    }
+  }
+}
+
 void stockui_header(const stockui_header_t *h) {
+  if (h->bt) {
+    bt_rune();
+  }
   if (h->wifi > 0) {
     // Rows of the icon from the bottom: dot (12..), inner arc (9..), middle (5..), outer (0..).
     static const int from[5] = {15, 12, 9, 5, 0};

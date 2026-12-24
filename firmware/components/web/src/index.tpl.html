@@ -409,6 +409,10 @@ function wifiIcon(on, rssi, w = 16){
          `<path d="M3.6 7.2a6.2 6.2 0 0 1 8.8 0" fill="none" stroke="currentColor" opacity="${o(2)}" stroke-width="1.9" stroke-linecap="round"/>` +
          `<circle cx="8" cy="10.8" r="1.7" fill="currentColor" opacity="${o(1)}"/></svg>`;
 }
+function btIcon(){
+  return `<svg width="10" height="15" viewBox="0 0 10 15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">` +
+         `<path d="M1.5 4.3 8 10.3 4.8 13.3V1.7L8 4.7 1.5 10.7"/></svg>`;
+}
 function homeIcon(){
   return `<svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-linejoin="round">` +
          `<path d="M1.2 6.6 7.5 1.2l6.3 5.4v7.2H1.2z" stroke-width="1.3"/>` +
@@ -432,6 +436,7 @@ function statusBar(s){
   $("sbar").innerHTML = [
     `<span class="si" title="Firmware ${esc(f.version)} · ${esc(f.partition)} · built ${esc(f.built || "")}"><span class="k">FW</span>${esc(f.version)}</span>`,
     `<span class="si ${w.connected ? "" : "off"}" title="Wi-Fi${w.connected ? " · " + esc(w.ip) : ""}">${wifiIcon(w.connected, w.rssi)}${wifiTxt}</span>`,
+    ...(s.bt && s.bt.on ? [`<span class="si ${s.bt.subscribed && s.bt.scanning ? "hkon" : "off"}" title="Bluetooth proxy · ${s.bt.subscribed ? "Home Assistant connected" : s.bt.paused ? "paused on battery" : "waiting for Home Assistant"}${s.bt.connections ? " · " + s.bt.connections + " device(s) connected" : ""}">${btIcon()}<span class="lt">${s.bt.subscribed && s.bt.scanning ? "proxy" + (s.bt.connections ? " · " + s.bt.connections : "") : s.bt.paused ? "paused" : "idle"}</span></span>`] : []),
     `<span class="si ${k.running && k.paired ? "hkon" : "off"}" title="HomeKit${k.paired ? " · " + k.paired + " controller(s)" : ""}">${homeIcon()}${hkTxt}</span>`,
     `<span class="si" title="Uptime"><span class="k">Up</span>${dur(f.uptime_s)}</span>`,
   ].join("");
