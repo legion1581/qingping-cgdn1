@@ -11,8 +11,9 @@ cloud account, a month of history on the device, and a web page for everything.
   air quality, battery.
 - **Home Assistant**: MQTT discovery, and a **Bluetooth proxy** that forwards nearby sensors and
   connects to up to 3 Bluetooth devices.
-- **Screen**: the familiar pages with a carousel you drag, weather and clock pages, five number
-  fonts, six screensavers, night mode.
+- **Screen**: the familiar pages with a carousel you drag, or a tiles screen with all five
+  readings that turn round when you tap; weather and clock pages, five number fonts, six
+  screensavers, night mode.
 - **Web page** at `http://airmonitor-xxxx.local/`: readings, 30-day history, settings, status.
 - **Updates from GitHub releases**, installed when you tap Install.
 

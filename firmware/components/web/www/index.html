@@ -31,6 +31,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.3 -apple-system,B
 .si{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
 .si .k{color:var(--dim);font-weight:500}
 .si.off{color:var(--dim)}
+.si.upd{color:#fff;background:var(--acc);border-radius:11px;padding:2px 9px 2px 7px;gap:4px;text-decoration:none;cursor:pointer;font-weight:600}
 .si{cursor:default}
 .sbbat{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none;margin-left:auto}
 .sbr{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
@@ -38,7 +39,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.3 -apple-system,B
 .sbr.air{overflow:visible}
 .sbr.air .chip{flex:1 1 auto;justify-content:center;min-width:0;cursor:pointer}
 .sbr.air .chip:active{background:var(--cell2)}
-@media (max-width:520px){.sbl{gap:12px}.si,.sbbat{font-size:12.5px}.si .lt{display:none}.si.hkon svg{color:var(--acc)}.sbar{gap:5px}.sbr{gap:4px}.chip{font-size:12.5px;padding:3px 8px;gap:4px}.sbr.air .chip{padding:3px 5px}.chip .dot{width:7px;height:7px}}
+@media (max-width:520px){.sbl:has(.upd) .upt{display:none}.si.upd .lt{display:inline}.sbl{gap:12px}.si,.sbbat{font-size:12.5px}.si .lt{display:none}.si.hkon svg{color:var(--acc)}.sbar{gap:5px}.sbr{gap:4px}.chip{font-size:12.5px;padding:3px 8px;gap:4px}.sbr.air .chip{padding:3px 5px}.chip .dot{width:7px;height:7px}}
 @media (max-width:360px){.sbr.air .chip{font-size:12px;padding:3px 4px}.sbr.air .chip .dot{display:none}}
 .chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;background:var(--fill);font-size:13px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
 .chip svg{display:block}
@@ -235,6 +236,7 @@ nav.tabbar svg{width:28px;height:28px}
   <div class="cell col"><div class="t">Light brightness</div>
     <div class="slide"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.6" fill="currentColor"/><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"/></g></svg><input type="range" min="1" max="100" data-k="led_level" data-scale="100"><svg width="22" height="22" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 .9v2M8 13.1v2M.9 8h2M13.1 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3"/></g></svg><span class="pct"></span></div></div>
   <div class="cell"><div class="t">Temperature in °F</div><input type="checkbox" class="sw" data-k="temp_f"></div>
+  <div class="cell"><div class="t">Tiles screen<small>all five readings on one screen: one big, four small; tap an end to turn them</small></div><input type="checkbox" class="sw" data-k="tiles_on"></div>
   <div class="cell"><div class="t">Turn pages by themselves<small>pauses for a minute after a touch</small></div><input type="checkbox" class="sw" data-k="rotate_on"></div>
   <div class="cell"><div class="t">Every</div><input type="number" min="3" max="3600" data-k="rotate_s" inputmode="numeric"><span class="unit">s</span></div>
   <div class="cell"><div class="t">Clock page<small>one more page with the time and date</small></div><input type="checkbox" class="sw" data-k="clock_page"></div>
@@ -354,7 +356,7 @@ nav.tabbar svg{width:28px;height:28px}
   <tbody id="tasks"></tbody></table></div></div>
 <div class="foot" id="taskSum"></div>
 <div class="foot">CPU: share of both cores since the last refresh. Stack free: the lowest since the task started; under 768 bytes is shown in orange, under 512 bytes (red) is close to an overflow.</div></div>
-<div class="group"><h3>Software Update</h3><div class="list">
+<div class="group" id="update"><h3>Software Update</h3><div class="list">
   <div class="cell"><div class="t" id="updTitle">Firmware<small id="updSub"></small></div></div>
   <div class="cell col" id="updNotesCell" hidden><div class="notes" id="updNotes"></div><progress id="updProg" value="0" max="100" hidden></progress></div>
   <button class="cell" id="updInstall" hidden>Download and Install</button>
@@ -396,12 +398,21 @@ const rows = (list) => list.map(([a,b]) => `<div class="cell"><div class="t">${a
 
 function showTab(){
   const t = (location.hash || "#overview").slice(1);
-  const name = ["overview","settings","status"].includes(t) ? t : "overview";
+  const name = t === "update" ? "status" : ["overview","settings","status"].includes(t) ? t : "overview";
   for (const a of document.querySelectorAll("nav.tabbar a")) a.classList.toggle("on", a.dataset.t === name);
   for (const d of document.querySelectorAll(".tab")) d.classList.toggle("on", d.id === "t-" + name);
-  if (name === "status") refreshTasks();
+  if (name === "status") return refreshTasks();
 }
-window.addEventListener("hashchange", () => { showTab(); scrollTo(0, 0); });
+// #update: the Status tab, scrolled to Software Update (the status bar's "Update" links there)
+function toUpdate(){ $("update").scrollIntoView({behavior: "smooth", block: "start"}); }
+// (again once the task table above it has filled in)
+function showUpdate(p){ toUpdate(); Promise.resolve(p).then(toUpdate); }
+window.addEventListener("hashchange", () => { const p = showTab(); location.hash === "#update" ? showUpdate(p) : scrollTo(0, 0); });
+$("sbar").addEventListener("click", (e) => {
+  if (!e.target.closest(".upd")) return;
+  e.preventDefault();
+  if (location.hash === "#update") toUpdate(); else location.hash = "#update";
+});
 
 function reading(s, k){
   const m = s.readings[k], dec = k === "temp" ? 1 : 0;
@@ -446,7 +457,10 @@ function statusBar(s){
     `<span class="si ${w.connected ? "" : "off"}" title="Wi-Fi${w.connected ? " · " + esc(w.ip) : ""}">${wifiIcon(w.connected, w.rssi)}${wifiTxt}</span>`,
     ...(s.bt && s.bt.on ? [`<span class="si ${s.bt.subscribed && s.bt.scanning ? "hkon" : "off"}" title="Bluetooth proxy · ${s.bt.subscribed ? "Home Assistant connected" : s.bt.paused ? "paused on battery" : "waiting for Home Assistant"}${s.bt.connections ? " · " + s.bt.connections + " device(s) connected" : ""}">${btIcon()}<span class="lt">${s.bt.subscribed && s.bt.scanning ? "proxy" + (s.bt.connections ? " · " + s.bt.connections : "") : s.bt.paused ? "paused" : "idle"}</span></span>`] : []),
     `<span class="si ${k.running && k.paired ? "hkon" : "off"}" title="HomeKit${k.paired ? " · " + k.paired + " controller(s)" : ""}">${homeIcon()}${hkTxt}</span>`,
-    `<span class="si" title="Uptime"><span class="k">Up</span>${dur(f.uptime_s)}</span>`,
+    `<span class="si upt" title="Uptime"><span class="k">Up</span>${dur(f.uptime_s)}</span>`,
+    ...(f.update && (f.update.available || f.update.installing) ? [`<a class="si upd" href="#update" title="Software Update: ${esc(f.update.latest)}">` +
+      `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10.5V2M2.5 5.5 6 2l3.5 3.5"/></svg>` +
+      (f.update.installing ? `Installing${f.update.progress >= 0 ? " " + f.update.progress + "%" : "…"}` : `Update<span class="lt"> ${esc(f.update.latest)}</span>`) + `</a>`] : []),
   ].join("");
   $("sbbat").title = `${p.usb ? (p.charging ? "Charging" : "On USB, charged") : "On battery"} · ${(p.battery_mv/1000).toFixed(2)} V`;
   $("sbbat").innerHTML = `${p.battery_pct}%${batteryIcon(p.battery_pct, p.usb, p.charging)}`;
@@ -1165,7 +1179,7 @@ async function openHistory(k){
 $("hkReset").onclick = () => action("/api/homekit/reset", "Remove all HomeKit pairings? The accessory disappears from the Home app.");
 $("cal").onclick = () => action("/api/co2/calibrate?ppm=420", "Is the monitor in fresh outdoor air (about 420 ppm) and has it run there for 3 minutes?");
 
-showTab();
+{ const p = showTab(); if (location.hash === "#update") showUpdate(p); }
 loadConfig().then(refresh);
 setInterval(() => { refresh(); refreshTasks(); }, 5000);
 </script>

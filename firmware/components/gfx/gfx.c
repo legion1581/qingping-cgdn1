@@ -3,6 +3,20 @@
 #include <string.h>
 
 static uint8_t *s_fb;
+static int s_x0, s_y0, s_x1 = GFX_W, s_y1 = GFX_H;  // clip rectangle, end exclusive
+
+void gfx_clip(int x, int y, int w, int h) {
+  s_x0 = x < 0 ? 0 : x;
+  s_y0 = y < 0 ? 0 : y;
+  s_x1 = x + w > GFX_W ? GFX_W : x + w;
+  s_y1 = y + h > GFX_H ? GFX_H : y + h;
+}
+
+void gfx_noclip(void) {
+  s_x0 = s_y0 = 0;
+  s_x1 = GFX_W;
+  s_y1 = GFX_H;
+}
 
 void gfx_bind(uint8_t *fb) {
   s_fb = fb;
@@ -22,7 +36,7 @@ static inline uint8_t get_px(int x, int y) {
 }
 
 void gfx_pixel(int x, int y, uint8_t level) {
-  if (x < 0 || x >= GFX_W || y < 0 || y >= GFX_H) {
+  if (x < s_x0 || x >= s_x1 || y < s_y0 || y >= s_y1) {
     return;
   }
   uint8_t *b = &s_fb[y * GFX_STRIDE + x / 2];
@@ -89,7 +103,7 @@ int gfx_text(const gfx_font_t *f, int x, int y, const char *s, uint8_t level, gf
           continue;
         }
         int px = x + g->x + gx, py = y + g->y + gy;
-        if (px < 0 || px >= GFX_W || py < 0 || py >= GFX_H) {
+        if (px < s_x0 || px >= s_x1 || py < s_y0 || py >= s_y1) {
           continue;
         }
         uint8_t v = (uint8_t)((cov * level + 7) / 15);

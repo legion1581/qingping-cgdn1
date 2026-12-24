@@ -40,6 +40,7 @@
 #include "settings.h"
 #include "stock_assets.h"
 #include "stockui.h"
+#include "tiles.h"
 #include "touch.h"
 #include "weather.h"
 
@@ -49,7 +50,7 @@ static const char *TAG = "ui";
 #define BUTTON_OFF_MS 2000
 #define REFRESH_MS 500
 #define SPLASH_MIN_MS 2000  // the boot logo stays at least this long
-#define BODY_Y 32  // rows from here down move on a page change; the header stays (stock: rows 39-124)
+#define BODY_Y 21  // rows from here down move on a page change; the header stays (stock: rows 39-124; the tiles start at 22)
 #define OVERLAY_MS 15000
 #define NIGHT_DIM 8            // night mode: screen contrast and the light at an eighth
 #define NIGHT_SHOW_MS 30000    // night mode "screen off": a touch shows it this long
@@ -82,12 +83,19 @@ static void ui_buffers(void) {
 static int s_page;  // page id: metric_t (stock order), then PAGE_WEATHER and PAGE_CLOCK if on
 #define PAGE_WEATHER METRIC_COUNT
 #define PAGE_CLOCK (METRIC_COUNT + 1)
-#define PAGES_MAX (METRIC_COUNT + 2)
+#define PAGE_TILES (METRIC_COUNT + 2)  // the five readings on one screen (settings tiles_on)
+#define PAGES_MAX (METRIC_COUNT + 3)
+static int s_tile_sel = METRIC_CO2;    // the reading in the big tile
+static int s_tile_steps;               // auto-rotate: ring steps since the last page change
 
 // The pages shown, in order; returns the count.
 static int page_list(int *ids) {
   int n = 0;
-  for (int m = 0; m < METRIC_COUNT; m++) ids[n++] = m;
+  if (settings()->tiles_on) {
+    ids[n++] = PAGE_TILES;
+  } else {
+    for (int m = 0; m < METRIC_COUNT; m++) ids[n++] = m;
+  }
   if (settings()->weather_on) ids[n++] = PAGE_WEATHER;
   if (settings()->clock_page) ids[n++] = PAGE_CLOCK;
   return n;
@@ -107,9 +115,29 @@ static int page_index(int p) {
   return -1;
 }
 
-// The metric the light and the screensaver follow on page p (the weather page: PM2.5).
+// The first page shown (where a switched-off page falls back to).
+static int first_page(void) {
+  int ids[PAGES_MAX];
+  page_list(ids);
+  return ids[0];
+}
+
+// The page shown was switched off: the tiles fall back to the big tile's page, else the first.
+static void fix_page(void) {
+  if (page_index(s_page) >= 0) return;
+  int old = s_page;
+  if (old == PAGE_TILES && page_index(s_tile_sel) >= 0) {
+    s_page = s_tile_sel;
+  } else {
+    s_page = first_page();
+    if (s_page == PAGE_TILES && old < METRIC_COUNT) s_tile_sel = old;  // its reading goes big
+  }
+}
+
+// The metric the light and the screensaver follow on page p (the tiles: the big one; the
+// weather and clock pages: PM2.5).
 static metric_t page_metric(int p) {
-  return p < METRIC_COUNT ? (metric_t)p : METRIC_PM25;
+  return p < METRIC_COUNT ? (metric_t)p : p == PAGE_TILES ? (metric_t)s_tile_sel : METRIC_PM25;
 }
 static bool s_display_on = true;
 static bool s_night;      // night mode is in effect now
@@ -427,6 +455,23 @@ static void draw_weather(int dx, int dy) {
 }
 
 // Renders page p into fb; `header` false for the screensaver.
+static void draw_header(int p, const sensors_t *d) {
+  int n = n_pages();
+  stockui_header_t h = {.wifi = wifi_icon(), .bt = bt_icon(), .usb = d->usb, .battery = d->battery_mv ? d->battery_pct : 100,
+                        .page = page_index(p), .pages = n > 1 ? n : 0};  // one page: no dots
+  stockui_header(&h);
+}
+
+static void draw_tiles(const sensors_t *d, int dir, float u) {
+  char text[METRIC_COUNT][16];
+  tiles_data_t td = {.temp_f = settings()->temp_f};
+  for (int m = 0; m < METRIC_COUNT; m++) {
+    value_text(m, d, text[m], sizeof text[m]);
+    td.text[m] = text[m];
+  }
+  tiles_draw(&td, s_tile_sel, dir, u);
+}
+
 static void render(int p, uint8_t *fb, bool header, int dx, int dy) {
   sensors_t d;
   sensors_get(&d);
@@ -445,9 +490,11 @@ static void render(int p, uint8_t *fb, bool header, int dx, int dy) {
     return;
   }
   if (header) {
-    stockui_header_t h = {.wifi = wifi_icon(), .bt = bt_icon(), .usb = d.usb, .battery = d.battery_mv ? d.battery_pct : 100,
-                          .page = page_index(p), .pages = n_pages()};
-    stockui_header(&h);
+    draw_header(p, &d);
+  }
+  if (p == PAGE_TILES) {
+    draw_tiles(&d, 0, 0.0f);
+    return;
   }
   if (p == PAGE_WEATHER) {
     draw_weather(dx, dy);
@@ -499,7 +546,7 @@ static void refresh(void) {
     stockui_set_font(settings()->digit_font);
     saver_draw(&sd);
   } else {
-    if (page_index(s_page) < 0) s_page = 0;  // its page was switched off
+    fix_page();
     render(s_page, s_page_a, true, 0, 0);
   }
   show(s_page_a);
@@ -536,7 +583,7 @@ static int page_step(int step) {
 }
 
 static void strip_prepare(void) {
-  if (page_index(s_page) < 0) s_page = 0;  // its page was switched off
+  fix_page();
   render(s_page, s_page_a, true, 0, 0);
   render(page_step(1), s_page_b, true, 0, 0);
   render(page_step(-1), s_page_c, true, 0, 0);
@@ -591,6 +638,50 @@ static void strip_settle(int from, int to) {
 static void go(int step) {  // tap at an end: a whole page
   strip_prepare();
   strip_settle(0, -step * PAGE_PX);
+}
+
+static void handle_touch(const touch_event_t *e);
+
+// Tiles: every tile moves one slot along the ring (dir +1: the next reading into the big tile).
+#define TILES_MS 300
+static void tiles_rotate(int dir) {
+  sensors_t d;
+  sensors_get(&d);
+  const int64_t t0 = esp_timer_get_time();
+  int frames = 0;
+  for (;;) {
+    float u = (float)(esp_timer_get_time() - t0) / (TILES_MS * 1000.0f);
+    if (u > 1.0f) u = 1.0f;
+    float e = u < 0.5f ? 4 * u * u * u : 1 - (2 - 2 * u) * (2 - 2 * u) * (2 - 2 * u) / 2;  // ease-in-out cubic
+    gfx_bind(s_frame);
+    gfx_clear();
+    draw_header(PAGE_TILES, &d);
+    draw_tiles(&d, dir, e);
+    show(s_frame);
+    frames++;
+    if (u >= 1.0f) break;
+    vTaskDelay(1);
+  }
+  s_tile_sel = ((s_tile_sel + dir) % METRIC_COUNT + METRIC_COUNT) % METRIC_COUNT;
+  ESP_LOGI(TAG, "tiles %+d: %d frames in %d ms, big tile %d", dir, frames,
+           (int)((esp_timer_get_time() - t0) / 1000), s_tile_sel);
+  refresh();
+}
+
+// The tiles are the only page: a swipe turns the ring (finger toward the left end = next).
+static void tiles_swipe(void) {
+  for (;;) {
+    touch_event_t e;
+    if (!xQueueReceive(s_touch_q, &e, pdMS_TO_TICKS(5000))) return;
+    if (e.kind == TOUCH_RELEASE) {
+      if (abs(e.travel) >= FLICK_TRAVEL / 2) tiles_rotate(e.travel > 0 ? 1 : -1);
+      return;
+    }
+    if (e.kind != TOUCH_DRAG) {
+      handle_touch(&e);
+      return;
+    }
+  }
 }
 
 static int drag_offset(int travel) {
@@ -707,10 +798,16 @@ static void handle_touch(const touch_event_t *e) {
   }
   switch (e->kind) {
     case TOUCH_DRAG:
-      drag();  // the strip follows the finger (stock's carousel)
+      if (s_page == PAGE_TILES && n_pages() == 1) {
+        tiles_swipe();  // nothing to page to: the swipe turns the tiles
+      } else {
+        drag();  // the strip follows the finger (stock's carousel)
+      }
       break;
     case TOUCH_TAP:
-      if (e->zone == 2) {
+      if (s_page == PAGE_TILES && e->zone != 1) {
+        tiles_rotate(e->zone == 2 ? 1 : -1);  // the ends turn the tiles (left end = next)
+      } else if (e->zone == 2) {
         go(1);  // left end: next page (stock)
       } else if (e->zone == 0) {
         go(-1);  // right end: previous page (stock)
@@ -874,7 +971,12 @@ void ui_run(QueueHandle_t touch_q) {
     if (c->rotate_on && s_display_on && !s_saver && s_overlay == OVL_NONE && now - s_last_input >= ROTATE_PAUSE_MS &&
         now - last_rotate >= (int64_t)(c->rotate_s < 3 ? 3 : c->rotate_s) * 1000) {
       last_rotate = now;
-      go(1);
+      if (s_page == PAGE_TILES && (n_pages() == 1 || ++s_tile_steps < METRIC_COUNT)) {
+        tiles_rotate(1);  // round the ring once, then on to the next page
+      } else {
+        s_tile_steps = 0;
+        go(1);
+      }
     }
     if (s_overlay != OVL_NONE && now > s_overlay_until) {
       if (s_overlay == OVL_SETUP) {

@@ -676,3 +676,21 @@ boot logo, all screensaver previews).
   1-bit panel); dash, degree sign and the start-up waiting boxes match. Still screensaver in Classic
   scales the filled digit shapes and traces fresh outlines (chessboard distance 1 and 1+round(3k)),
   so the lines stay 1 px at any size instead of a smeared bilinear upscale.
+
+### 0.2.36 (2026-12-24): tiles screen, Bluetooth icon, update link
+- **Tiles screen** (setting `tiles_on`, NVS `tiles`, web Settings → Display "Tiles screen"): the
+  five metric pages become one page (`PAGE_TILES`): one big tile (`s_tile_sel`, RAM only,
+  starts on the page that was showing) above a 2 x 2 grid. components/tiles (pure C,
+  host-compilable): slots in loop order big, top-right, bottom-right, bottom-left, top-left;
+  a tap at an end (left = next) moves every tile one slot in 300 ms (ease-in-out, ~47 frames
+  in the emulator). While moving the tiles are opaque framed cards (gfx_clip, new in gfx),
+  laid out inside their interpolated rectangle; the big text only once a card is >= 150 px
+  wide. Swipes still page to weather/clock; with no other page a swipe turns the tiles. Auto
+  page turning goes round the ring once, then to the next page. Light and screensaver follow
+  the big tile. BODY_Y 32 -> 21 so the whole tiles area moves on a page swipe.
+- **Bluetooth icon**: 7 x 13 rune right of the Wi-Fi icon while Home Assistant is subscribed
+  to the proxy and the radio scans (`bt_icon()`); web status bar item proxy/idle/paused.
+- **Web status bar "Update 0.2.x"** pill when `firmware.update.available` (or installing);
+  click = `#update` (Status tab, scrolled to Software Update, again after the task table loads).
+  Phones: uptime hidden while the pill shows.
+- Home Assistant (TrueNAS) runs the unit as an ESPHome Bluetooth proxy since 2026-12-24.

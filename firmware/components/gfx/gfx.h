@@ -32,6 +32,9 @@ void gfx_bind(uint8_t *fb);  // the buffer every call below draws into
 uint8_t *gfx_buffer(void);
 void gfx_clear(void);
 void gfx_pixel(int x, int y, uint8_t level);
+// Limits every call below to the rectangle (clipped to the screen); gfx_noclip() lifts it.
+void gfx_clip(int x, int y, int w, int h);
+void gfx_noclip(void);
 void gfx_fill(int x, int y, int w, int h, uint8_t level);
 void gfx_frame(int x, int y, int w, int h, uint8_t level);
 void gfx_hline(int x, int y, int w, uint8_t level);

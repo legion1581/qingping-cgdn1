@@ -61,6 +61,7 @@ typedef struct {
   bool co2_alert_on;        // flash the light red above co2_alert_ppm
   uint16_t co2_alert_ppm;   // also HomeKit "CO2 detected" and MQTT co2_alert (off 100 ppm below)
   bool clock_page;          // an extra page with the time and date
+  bool tiles_on;            // main screen: the five readings as tiles on one page (off: a page each)
   bool clock_24h;
   bool rotate_on;           // turn the pages by themselves
   uint16_t rotate_s;        // every this long; paused for a minute after a touch
