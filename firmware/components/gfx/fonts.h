@@ -2,7 +2,7 @@
 #pragma once
 #include "gfx.h"
 
-extern const gfx_font_t font_small;  // Inter-Medium.otf 11px
-extern const gfx_font_t font_medium;  // Inter-SemiBold.otf 15px
+extern const gfx_font_t font_small;  // pixel font, scale 1
+extern const gfx_font_t font_medium;  // pixel font, scale 2
 extern const gfx_font_t font_big;  // InterDisplay-SemiBold.otf 50px
 extern const gfx_font_t font_row;  // InterDisplay-SemiBold.otf 24px

@@ -127,10 +127,15 @@ def droplet():
 
 
 def wifi():
+    """Three arcs and a dot, drawn as straight lines: a flat top and 45-degree legs, nested around
+    the dot. Rows: outer 1..4, middle 5..8, inner 9..11, dot 12..14 (stockui shows fewer arcs for a
+    weaker signal by starting at a lower row)."""
     im = Image.new("1", (19, 15), 0)
     dr = ImageDraw.Draw(im)
-    for r, w in ((9, 1), (6, 1), (3, 1)):
-        dr.arc((9 - r, 13 - r, 9 + r, 13 + r), 215, 325, fill=1, width=w)
+    for top, half, legs in ((1, 6, 3), (5, 3, 3), (9, 1, 2)):
+        dr.line((9 - half, top, 9 + half, top), fill=1)
+        dr.line((9 - half - 1, top + 1, 9 - half - legs, top + legs), fill=1)
+        dr.line((9 + half + 1, top + 1, 9 + half + legs, top + legs), fill=1)
     dr.rectangle((8, 12, 10, 14), fill=1)
     return im
 

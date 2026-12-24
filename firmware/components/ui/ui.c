@@ -293,7 +293,8 @@ static void draw_setup(void) {
   net_status(&n);
   gfx_text(&font_medium, GFX_W / 2, 8, "Wi-Fi setup", 15, GFX_CENTER);
   gfx_text(&font_small, GFX_W / 2, 34, "Join the network", 10, GFX_CENTER);
-  gfx_text(&font_medium, GFX_W / 2, 50, n.ap_ssid, 15, GFX_CENTER);
+  const gfx_font_t *f = gfx_text_width(&font_medium, n.ap_ssid) <= GFX_W - 4 ? &font_medium : &font_small;
+  gfx_text(f, GFX_W / 2, 50, n.ap_ssid, 15, GFX_CENTER);
   gfx_text(&font_small, GFX_W / 2, 76, "then open", 10, GFX_CENTER);
   gfx_text(&font_medium, GFX_W / 2, 92, "192.168.4.1", 15, GFX_CENTER);
   gfx_text(&font_small, GFX_W / 2, 114, "touch to close", 5, GFX_CENTER);

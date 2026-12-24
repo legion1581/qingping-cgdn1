@@ -249,11 +249,11 @@ void stockui_value_big(metric_t m, const char *s, int dx, int dy) {
   blit(l, l->x + dx, BIG_LABEL_Y + dy);
 }
 
-// A degree ring, 8 x 8, in the style of the digits: a double outline in the stock font,
-// solid 2 px in the others.
+// A degree sign, 8 x 8, in the style of the digits: two nested squares in the classic font
+// (like its ring digits, straight lines only), a solid 2 px ring in the others.
 static void degree(int x, int top) {
   static const uint8_t ring[8] = {0x3c, 0x7e, 0xe7, 0xc3, 0xc3, 0xe7, 0x7e, 0x3c};
-  static const uint8_t thin[8] = {0x3c, 0x42, 0x99, 0xa5, 0xa5, 0x99, 0x42, 0x3c};
+  static const uint8_t thin[8] = {0xfe, 0x82, 0xba, 0xaa, 0xba, 0x82, 0xfe, 0x00};
   const uint8_t *r = s_font ? ring : thin;
   for (int y = 0; y < 8; y++) {
     for (int c = 0; c < 8; c++) {
@@ -306,7 +306,7 @@ static void battery(int pct) {
 
 void stockui_header(const stockui_header_t *h) {
   if (h->wifi > 0) {
-    // Rows of the icon from the bottom: dot (14..), inner arc (9..), middle (5..), outer (0..).
+    // Rows of the icon from the bottom: dot (12..), inner arc (9..), middle (5..), outer (0..).
     static const int from[5] = {15, 12, 9, 5, 0};
     blit_rows(&stock_wifi, stock_wifi.x, stock_wifi.y, from[h->wifi > 4 ? 4 : h->wifi]);
   }

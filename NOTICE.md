@@ -5,7 +5,7 @@
 | ESP-IDF v5.5.7 `esp_psram` component, with the package-ID-3 change described in its README | `firmware/components/esp_psram/` | Apache-2.0, © Espressif Systems |
 | ESP-IDF, esp-homekit-sdk, mDNS (fetched at build time, not in this repository) | `tools/dev.sh` | Apache-2.0, © Espressif Systems |
 | esp-homekit-sdk patch (MFi hook) | `firmware/patches/` | Apache-2.0, as the SDK it patches |
-| Inter / Inter Display glyphs, rendered to bitmaps | `firmware/components/gfx/fonts.c` | SIL Open Font License 1.1, © The Inter Project Authors |
+| Inter Display glyphs (clock and Overview numbers), rendered to bitmaps | `firmware/components/gfx/fonts.c` | SIL Open Font License 1.1, © The Inter Project Authors |
 | DejaVu Sans Condensed Bold glyphs (Bold number font, "%" of Segment and Dots) | `firmware/components/stockui/digit_fonts.c` | Bitstream Vera / DejaVu fonts licence |
 | Noto Sans Mono Bold glyphs (Mono number font) | `firmware/components/stockui/digit_fonts.c` | SIL Open Font License 1.1, © Google |
 | QEMU board models and fixes over Espressif QEMU | `sim/qemu/overlay/` | GPL-2.0-or-later |

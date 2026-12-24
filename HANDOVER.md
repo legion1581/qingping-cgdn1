@@ -650,3 +650,18 @@ Still open:
   for users at the top, assets/hero.png and assets/demo.gif (from the emulator).
 - Soak (emulator, 12 min): 22 cycles, 0 failures, 0 resets; internal free 173 KB.
 - Installed on the unit 2026-12-24 from the GitHub release asset (miio_fw2; 0.2.32 kept in miio_fw1): boots clean, HomeKit paired (chip), battery 100 % on USB, update check reaches GitHub (latest 0.2.33, up to date), proxy flags 103, 25 devices / 136 adverts in 15 s, internal free 136 KB (low 129 KB).
+
+### 0.2.34 (2026-12-24): screen text for the 1-bit panel
+
+The unit's panel is 1-bit (lcd_id 0): oled.c lights every pixel at level >= 4, so the
+anti-aliased Inter text came out blobby. Now:
+- font_small / font_medium are this project's straight-line pixel font (`tools/pixel_font.py`):
+  one 5 x 7 design, scale 1 and scale 2 (the same strokes redrawn with 1 px lines). Baselines
+  match the old fonts (ascent 11 / 15). font_big / font_row (clock, Overview numbers) stay Inter.
+- Wi-Fi icon redrawn as three concentric flat-top arcs with 45-degree legs + a 3 x 3 dot
+  (same row split, so the signal-level masking is unchanged).
+- Classic degree sign: two nested squares instead of the thin double circle.
+- Boot logo: `tools/gen_boot_logo.py --wordmark ROBOLEGION` (pixel font, scale 3, 2 px strokes).
+- Setup screen: the AP name falls back to the small font if it does not fit.
+Checked in the emulator by thresholding its frames like oled.c (every page, weather, info,
+boot logo, all screensaver previews).

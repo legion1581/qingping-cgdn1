@@ -3,12 +3,23 @@
 C bitmap in firmware/components/stockui/boot_logo.c. Pixels >= 128 are lit.
 
     tools/gen_boot_logo.py [PNG]
+    tools/gen_boot_logo.py --wordmark TEXT   # draw TEXT in the screen's pixel font (2 px strokes,
+                                             # scale 3) into assets/boot_logo.png first
 """
 import os, sys
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "assets", "boot_logo.png")
+src = os.path.join(ROOT, "assets", "boot_logo.png")
+if len(sys.argv) > 2 and sys.argv[1] == "--wordmark":
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import pixel_font
+    w = pixel_font.word(sys.argv[2], 3, stroke=2, gap=2)
+    canvas = Image.new("L", (160, 128), 0)
+    canvas.paste(w.convert("L"), ((160 - w.width) // 2, (128 - w.height) // 2))
+    canvas.save(src)
+elif len(sys.argv) > 1:
+    src = sys.argv[1]
 im = Image.open(src).convert("L")
 if im.size != (160, 128):
     sys.exit(f"{src}: must be 160 x 128")
