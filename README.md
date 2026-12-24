@@ -3,7 +3,7 @@
 Open firmware for the **Qingping Air Monitor Lite (CGDN1)**: HomeKit and Home Assistant without a
 cloud account, a month of history on the device, and a web page for everything.
 
-![The firmware's screen and web page](assets/hero.png)
+![Air Monitor Lite (CGDN1) open firmware](assets/hero.png)
 
 ## Highlights
 

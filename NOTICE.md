@@ -17,6 +17,9 @@ project's own work under the MIT licence in `LICENSE`. The RoboLegion logo
 (`assets/boot_logo.png`, `firmware/components/stockui/boot_logo.c`) is the author's mark: it is
 not covered by the MIT licence; forks should replace it (`tools/gen_boot_logo.py`).
 
+The device photo in `assets/hero.png` is Qingping's own product image, used only to show the
+hardware; it is not covered by the MIT licence.
+
 "Qingping" and "HomeKit" are trademarks of their owners. This project is not affiliated with or
 endorsed by Qingping or Apple; the device names are used only to say what the firmware runs on
 and talks to.
