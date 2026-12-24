@@ -1,0 +1,326 @@
+#include "stockui.h"
+
+#include <stdlib.h>
+#include <string.h>
+#ifdef ESP_PLATFORM
+#include "esp_heap_caps.h"
+#endif
+#include "gfx.h"
+#include "fonts.h"
+#include "digit_fonts.h"
+#include "stock_assets.h"
+#include "weather_icons.h"
+
+#define GAP 6
+#define GAP_ONE 12
+#define LEVEL 15
+
+static void blit(const stock_bitmap_t *b, int x, int y) {
+  int stride = (b->w + 7) / 8;
+  for (int r = 0; r < b->h; r++) {
+    for (int c = 0; c < b->w; c++) {
+      if (b->bits[r * stride + c / 8] & (0x80 >> (c & 7))) {
+        gfx_pixel(x + c, y + r, LEVEL);
+      }
+    }
+  }
+}
+
+// Draws only rows >= from_row of the bitmap (the Wi-Fi "connecting" animation).
+static void blit_rows(const stock_bitmap_t *b, int x, int y, int from_row) {
+  int stride = (b->w + 7) / 8;
+  for (int r = from_row; r < b->h; r++) {
+    for (int c = 0; c < b->w; c++) {
+      if (b->bits[r * stride + c / 8] & (0x80 >> (c & 7))) {
+        gfx_pixel(x + c, y + r, LEVEL);
+      }
+    }
+  }
+}
+
+static const stock_bitmap_t *glyph(char ch) {
+  static const stock_bitmap_t *const d[10] = {&stock_digit_0, &stock_digit_1, &stock_digit_2, &stock_digit_3,
+                                              &stock_digit_4, &stock_digit_5, &stock_digit_6, &stock_digit_7,
+                                              &stock_digit_8, &stock_digit_9};
+  if (ch >= '0' && ch <= '9') {
+    return d[ch - '0'];
+  }
+  if (ch == '.') {
+    return &stock_point;
+  }
+  return NULL;  // '-' is drawn, not a bitmap
+}
+
+#define DASH_W 31
+
+static const digit_font_t *s_font;  // NULL = stock
+
+void stockui_set_font(int font) {
+  s_font = font >= 1 && font <= DIGIT_FONT_COUNT ? &digit_fonts[font - 1] : NULL;
+}
+
+static const stock_bitmap_t *font_glyph(char ch) {
+  if (ch >= '0' && ch <= '9') return s_font->digit[ch - '0'];
+  if (ch == '.') return s_font->point;
+  return s_font->minus;
+}
+
+static int font_width(const char *s) {
+  int w = 0;
+  for (int i = 0; s[i]; i++) {
+    w += font_glyph(s[i])->w;
+    if (s[i + 1] && s[i] != '.') w += s_font->gap;
+  }
+  return w;
+}
+
+static int char_w(char ch) {
+  const stock_bitmap_t *g = glyph(ch);
+  return g ? g->w : DASH_W;
+}
+
+static int gap_between(char a, char b) {
+  if (a == '.' || b == '.') {
+    return GAP;
+  }
+  return (a == '1' || b == '1') ? GAP_ONE : GAP;
+}
+
+// Width as stock centres it: the gap after the decimal point is not counted.
+int stockui_value_width(const char *s) {
+  if (s_font) return font_width(s);
+  int w = 0;
+  for (int i = 0; s[i]; i++) {
+    w += char_w(s[i]);
+    if (s[i + 1] && s[i] != '.') {
+      w += gap_between(s[i], s[i + 1]);
+    }
+  }
+  return w;
+}
+
+// A dash in the stock stroke style: nested outlines, 1 px lines with 1 px gaps.
+static void dash(int x, int top) {
+  int y = top + 24;
+  gfx_frame(x, y, DASH_W, 7, LEVEL);
+  gfx_frame(x + 2, y + 2, DASH_W - 4, 3, LEVEL);
+}
+
+// Draws the digits of s from x with their top row at `top`; returns x after the last one.
+static int number(const char *s, int x, int top) {
+  if (s_font) {  // a solid font: its own glyphs and gap
+    for (int i = 0; s[i]; i++) {
+      if (i) x += s_font->gap;
+      const stock_bitmap_t *g = font_glyph(s[i]);
+      blit(g, x, top + g->y);
+      x += g->w;
+    }
+    return x;
+  }
+  char prev = 0;
+  for (int i = 0; s[i]; i++) {
+    if (prev) {
+      x += gap_between(prev, s[i]);
+    }
+    const stock_bitmap_t *g = glyph(s[i]);
+    if (g) {
+      // Digits are 55 tall from the top row; the point sits on the baseline.
+      blit(g, x, top + STOCK_DIGIT_H - g->h);
+    } else {
+      dash(x, top);
+    }
+    x += char_w(s[i]);
+    prev = s[i];
+  }
+  return x;
+}
+
+void stockui_value(metric_t m, const char *s, int dx, int dy) {
+  int x = 80 - stockui_value_width(s) / 2 - 1 + dx;
+  int top = STOCK_DIGIT_TOP + dy;
+  x = number(s, x, top);
+  if (m == METRIC_RH && strcmp(s, "-") != 0) {
+    if (s_font) {
+      blit(s_font->percent, x + s_font->gap, top + s_font->percent->y);
+    } else {
+      blit(&stock_percent, x + GAP, top + STOCK_DIGIT_H - stock_percent.h);
+    }
+  }
+  static const stock_bitmap_t *const label[METRIC_COUNT] = {&stock_label_pm25, &stock_label_pm10, &stock_label_co2,
+                                                            &stock_label_temp, &stock_label_rh};
+  const stock_bitmap_t *l = label[m];
+  blit(l, l->x + dx, l->y + dy);
+}
+
+void stockui_waiting(metric_t m, int phase, int dx, int dy) {
+  static const uint8_t order[3] = {1, 2, 0};  // middle, right, left
+  int active = order[(phase % 3 + 3) % 3];
+  for (int i = 0; i < 3; i++) {
+    int x = 65 + 13 * i + dx, y = 59 + dy;
+    gfx_frame(x, y, 7, 7, LEVEL);
+    gfx_frame(x + 2, y + 2, 3, 3, LEVEL);
+    if (i == active) gfx_frame(x - 2, y - 2, 11, 11, LEVEL);
+  }
+  static const stock_bitmap_t *const label[METRIC_COUNT] = {&stock_label_pm25, &stock_label_pm10, &stock_label_co2,
+                                                            &stock_label_temp, &stock_label_rh};
+  const stock_bitmap_t *l = label[m];
+  blit(l, l->x + dx, l->y + dy);
+}
+
+extern const stock_bitmap_t boot_logo;
+
+void stockui_boot_logo(void) {
+  blit(&boot_logo, boot_logo.x, boot_logo.y);
+}
+
+// The reading as large as the screen allows: drawn at the normal size off-screen, its digits
+// (and % / degree sign) scaled up with bilinear smoothing to fill the width, or the height above
+// the label, which stays at its normal size at the bottom. Any number font.
+#define BIG_TOP 2
+#define BIG_LABEL_Y 112  // label rows 112..126
+#define BIG_BOTTOM (BIG_LABEL_Y - 5)
+
+static inline uint8_t fb_px(const uint8_t *fb, int x, int y) {
+  return (fb[y * GFX_STRIDE + x / 2] >> ((x & 1) * 4)) & 0x0F;
+}
+
+void stockui_value_big(metric_t m, const char *s, int dx, int dy) {
+  static uint8_t *tmp;
+  if (!tmp) {
+#ifdef ESP_PLATFORM
+    tmp = heap_caps_malloc(GFX_BYTES, MALLOC_CAP_SPIRAM);
+#endif
+    if (!tmp) tmp = malloc(GFX_BYTES);
+    if (!tmp) {
+      stockui_value(m, s, dx, dy);
+      return;
+    }
+  }
+  uint8_t *dst = gfx_buffer();
+  gfx_bind(tmp);
+  gfx_clear();
+  stockui_value(m, s, 0, 0);  // digits in rows 39..93 (degree ring just above), label from 110
+  gfx_bind(dst);
+  int x0 = GFX_W, x1 = -1, y0 = GFX_H, y1 = -1;
+  for (int y = 0; y < 105; y++) {
+    for (int x = 0; x < GFX_W; x++) {
+      if (fb_px(tmp, x, y)) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 >= 0) {
+    int sw = x1 - x0 + 1, sh = y1 - y0 + 1;
+    int bw = GFX_W - 6, bh = BIG_BOTTOM - BIG_TOP;  // 3 px margins: room for the 1 px orbit
+    float k = (float)bw / sw;
+    if ((float)bh / sh < k) k = (float)bh / sh;
+    int dw = (int)(sw * k), dh = (int)(sh * k);
+    int ox = (GFX_W - dw) / 2 + dx, oy = BIG_TOP + (bh - dh) / 2 + dy;
+    for (int y = 0; y < dh; y++) {
+      float fy = (y + 0.5f) / k - 0.5f;
+      int iy = (int)(fy < 0 ? -1 : fy);
+      float ty = fy - iy;
+      for (int x = 0; x < dw; x++) {
+        float fx = (x + 0.5f) / k - 0.5f;
+        int ix = (int)(fx < 0 ? -1 : fx);
+        float tx = fx - ix;
+        float v = 0;
+        for (int j = 0; j < 2; j++) {
+          int sy = iy + j;
+          if (sy < 0 || sy >= sh) continue;
+          float wy = j ? ty : 1 - ty;
+          for (int i = 0; i < 2; i++) {
+            int sx = ix + i;
+            if (sx < 0 || sx >= sw) continue;
+            v += wy * (i ? tx : 1 - tx) * fb_px(tmp, x0 + sx, y0 + sy);
+          }
+        }
+        int lv = (int)(v + 0.5f);
+        if (lv > 0) gfx_pixel(ox + x, oy + y, lv > 15 ? 15 : lv);
+      }
+    }
+  }
+  static const stock_bitmap_t *const label[METRIC_COUNT] = {&stock_label_pm25, &stock_label_pm10, &stock_label_co2,
+                                                            &stock_label_temp, &stock_label_rh};
+  const stock_bitmap_t *l = label[m];
+  blit(l, l->x + dx, BIG_LABEL_Y + dy);
+}
+
+// A degree ring, 8 x 8, in the style of the digits: a double outline in the stock font,
+// solid 2 px in the others.
+static void degree(int x, int top) {
+  static const uint8_t ring[8] = {0x3c, 0x7e, 0xe7, 0xc3, 0xc3, 0xe7, 0x7e, 0x3c};
+  static const uint8_t thin[8] = {0x3c, 0x42, 0x99, 0xa5, 0xa5, 0x99, 0x42, 0x3c};
+  const uint8_t *r = s_font ? ring : thin;
+  for (int y = 0; y < 8; y++) {
+    for (int c = 0; c < 8; c++) {
+      if (r[y] & (0x80 >> c)) gfx_pixel(x + c, top + y, LEVEL);
+    }
+  }
+}
+
+void stockui_clock(const char *time, const char *ampm, const char *date, int dx, int dy) {
+  int w = gfx_text_width(&font_big, time), wa = ampm && ampm[0] ? gfx_text_width(&font_medium, ampm) + 4 : 0;
+  int x = (GFX_W - w - wa) / 2 + dx;
+  int base = 88 + dy;  // baseline of the time
+  gfx_text(&font_big, x, base - font_big.ascent, time, LEVEL, GFX_LEFT);
+  if (wa) gfx_text(&font_medium, x + w + 4, base - font_medium.ascent, ampm, LEVEL, GFX_LEFT);
+  if (date && date[0]) gfx_text(&font_medium, GFX_W / 2 + dx, base + 24 - font_medium.ascent, date, LEVEL, GFX_CENTER);
+}
+
+void stockui_weather(int icon, const char *temp, const char *text, const gfx_font_t *text_font, int dx, int dy) {
+  // icon on the left, vertically centred on the digits (rows 39..93)
+  if (icon >= 0 && icon < WX_ICON_COUNT) {
+    blit(weather_icons[icon], 6 + dx, STOCK_DIGIT_TOP + 4 + dy);
+  }
+  // the temperature and its degree sign centred in the rest (x 58..158)
+  bool none = strcmp(temp, "-") == 0;
+  int w = stockui_value_width(temp) + (none ? 0 : 3 + 8);
+  int x = 108 - w / 2 + dx, top = STOCK_DIGIT_TOP + dy;
+  x = number(temp, x, top);
+  if (!none) degree(x + 3, top);
+  // condition (and place) on the label row
+  if (text && text[0]) {
+    gfx_text(text_font, 80 + dx, 108 + dy, text, LEVEL, GFX_CENTER);
+  }
+}
+
+static void battery(int pct) {
+  const stock_bitmap_t *b = &stock_battery_full;
+  if (pct >= 95) {
+    blit(b, b->x, b->y);  // stock: a solid block
+    return;
+  }
+  // Body outline (10 x 6) and the 1 px tip, filled in proportion.
+  int x = b->x, y = b->y;
+  gfx_frame(x, y, 10, 6, LEVEL);
+  gfx_fill(x + 10, y + 2, 1, 2, LEVEL);
+  int fill = (pct * 8 + 50) / 100;
+  if (fill > 0) {
+    gfx_fill(x + 1, y + 1, fill, 4, LEVEL);
+  }
+}
+
+void stockui_header(const stockui_header_t *h) {
+  if (h->wifi > 0) {
+    // Rows of the icon from the bottom: dot (14..), inner arc (9..), middle (5..), outer (0..).
+    static const int from[5] = {15, 12, 9, 5, 0};
+    blit_rows(&stock_wifi, stock_wifi.x, stock_wifi.y, from[h->wifi > 4 ? 4 : h->wifi]);
+  }
+  for (int i = 0; i < h->pages; i++) {
+    // stock's five dots; a sixth (the weather page) keeps the row centred
+    int x = STOCK_DOTS_X0 - (h->pages - 5) * STOCK_DOTS_PITCH / 2 + i * STOCK_DOTS_PITCH;
+    if (i == h->page) {
+      gfx_frame(x - 1, STOCK_DOTS_Y - 1, 4, 4, LEVEL);
+    } else {
+      gfx_fill(x, STOCK_DOTS_Y, 2, 2, LEVEL);
+    }
+  }
+  if (h->usb) {
+    blit(&stock_bolt, stock_bolt.x, stock_bolt.y);
+  }
+  battery(h->battery);
+}

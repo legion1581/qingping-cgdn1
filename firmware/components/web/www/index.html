@@ -1,0 +1,1168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Air Monitor</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='15' fill='%2315171b' stroke='%237cc4ff' stroke-width='4'/%3E%3Cpath d='M15 23c5.7-5.5 11.3 5.5 17 0s11.3 5.5 17 0M15 33c5.7-5.5 11.3 5.5 17 0s11.3 5.5 17 0M15 43c5.7-5.5 11.3 5.5 17 0' fill='none' stroke='%237cc4ff' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='46' cy='44' r='4.5' fill='%235fd38d'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAMAAAAKE/YAAAAARVBMVEUVFxswSFZIbY1YiLFimshztu58xP8YHSM5VGtppdcpOUhflMBRfaEcJSoiLzdAYXxAX3opSzo+gFpLo29e0oxWvYA2bU5ujDXoAAAD80lEQVR42u2b6XKjMBCEowsdBjkOhPd/1DW21+bQRTKW17X9/UxNmWYYjUYN+fgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADWMC6kappGCc4KwrXhwk7xVnD3GsXm0MxRIq1bc7mMb+vrZrbZYHkXv0W1jZdG15TcHZowrQ/GOxsOV4nbpMapJooIPHUTj1dtQLbjQhx9XsceEhqCsnkyXIm1vPb6d0Oquckh59frRDZ+cZv+vmA5nWavsiLOa/K+xlhJ+Ow2P2d/pesvbYmIKX2csaOwhdHnKjHs3PcXtyjIRBdljgZLpbmrp7lpyPp4Rc2KrDxWVSo5Ly/cy5iyKtwEkkz0vOPZ27zh2jId8tYPWL4NThB26scFxaPmOl4ge9Z4fUETomse53ntplotxzqdk62Wbdfnsm1p5xIjlDrwzdLuktmTGw1p2ZR5TpIokqCGhGzCPfynsm3shODDS1jWPiFsW4NKpU0bublF0gGvkM7MWrHlLLex+flRTL7q/DgJd8zwT+ZKd2I/xRtGPPoDAAAZVy9PyTIr70OzyctTVorjq1rx0ss7n0vTHXnl5Z3j60sOeHlKJPIXMHgUr7uTxAwYG0l3zMs7VEy3S3lzgfSlvLygBemOhrrqn+3lHS+/b0mLp5qXR1g79bw8RXdILPbyTPfh+B4vT2vWPsnL2+HM/BoqzVW9PKr60DVFkxmQ6/KQcpf5q3bEk1m9i66rrpOSL11v6npodSUeWkPa8x4CZ9sCOxSIaB+P2xTcJqXH5G/XW3l5LreJrLw8JjPxtF6enlwNu/Xy/E4vz1X28nx4MEh4eW3wZ+Kyj+Sa48DLq8rbennOcL7Dy9OXeHh5AIB/F80MF1KWenn/AIsdIe/l5TNw+uqH4bsfT0+THHg7m/Tysr83Dnf68Tnf60WmuR8PDadhQf+Ez/V0/JgSlu3MZ/IpsGHFN7lqnzwqqc3p4OqZqvhi9cOGnrhCXO5UunJC70ZXbEDtvoeAalLNuuAkPTN855+lRkrkawhB2kXLvuSZxuLpCS9s4bCP4YOaaQukTHOYYKrDiR4Gwn7tfyM6+Mj7iOgvOtG/8vJCmdYRzaRL8TdeXvDRxUQPhKIXb1D2eXlB7+NUQ/Qs1fbxuEu8vPDriCqZfmyIy83C5by5iAna1ajpm5fXHDariqW399j0UUf0lO2wgoSBG38tGGt5I7XoKLHaThhjY0R0vf8mmVrJtgWKlHGkv+tURwaz+ELa5sw59vJE33DmyIUQ/JMVXDw0fdSr6J/Sv6Hmba7fQfN5M5+vxv5dDF89/q2R/l2cnwvdaRzH0wu6BgAAAAAAAAAAAAAAAAAAAAAAgP+HP/Shh+Lp7bs4AAAAAElFTkSuQmCC">
+<meta name="theme-color" content="#0b0c0e">
+<style>
+:root{--bg:#f2f2f7;--cell:#fff;--cell2:#e5e5ea;--sep:rgba(60,60,67,.18);--fg:#000;--dim:rgba(60,60,67,.6);--dim2:rgba(60,60,67,.3);
+--acc:#007aff;--green:#34c759;--red:#ff3b30;--orange:#ff9500;--yellow:#ffcc00;--fill:rgba(120,120,128,.12);--bar:rgba(249,249,249,.82);--shadow:0 1px 2px rgba(0,0,0,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--cell:#1c1c1e;--cell2:#2c2c2e;--sep:rgba(84,84,88,.55);--fg:#fff;--dim:rgba(235,235,245,.6);--dim2:rgba(235,235,245,.3);
+--acc:#0a84ff;--green:#30d158;--red:#ff453a;--orange:#ff9f0a;--yellow:#ffd60a;--fill:rgba(118,118,128,.24);--bar:rgba(22,22,24,.82);--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.wrap{max-width:720px;margin:auto;padding:0 16px}
+/* header: large title, then a sticky bar with the status chips */
+.hero{padding-top:14px;padding-bottom:4px}
+.hero h1{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:.01em;margin:0}
+.hero .sub{color:var(--dim);font-size:15px;margin-top:3px;font-variant-numeric:tabular-nums}
+.sbarw{position:sticky;top:0;z-index:5;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep)}
+.sbar{max-width:720px;margin:auto;padding:calc(6px + env(safe-area-inset-top)) 16px 8px;display:flex;flex-direction:column;gap:6px}
+.sbtop{display:flex;align-items:center;gap:10px;min-height:20px}
+.sbl{display:flex;align-items:center;gap:14px;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1 1 auto}
+.sbl::-webkit-scrollbar{display:none}
+.si{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+.si .k{color:var(--dim);font-weight:500}
+.si.off{color:var(--dim)}
+.si{cursor:default}
+.sbbat{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none;margin-left:auto}
+.sbr{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.sbr::-webkit-scrollbar{display:none}
+.sbr.air{overflow:visible}
+.sbr.air .chip{flex:1 1 auto;justify-content:center;min-width:0;cursor:pointer}
+.sbr.air .chip:active{background:var(--cell2)}
+@media (max-width:520px){.sbl{gap:12px}.si,.sbbat{font-size:12.5px}.si .lt{display:none}.si.hkon svg{color:var(--acc)}.sbar{gap:5px}.sbr{gap:4px}.chip{font-size:12.5px;padding:3px 8px;gap:4px}.sbr.air .chip{padding:3px 5px}.chip .dot{width:7px;height:7px}}
+@media (max-width:360px){.sbr.air .chip{font-size:12px;padding:3px 4px}.sbr.air .chip .dot{display:none}}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;background:var(--fill);font-size:13px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+.chip svg{display:block}
+.chip .dot{width:8px;height:8px;border-radius:50%}
+.chip .k{color:var(--dim);font-weight:400}
+.chip.off{color:var(--dim)}
+/* grouped lists */
+.tab{display:none}.tab.on{display:block}
+.group{margin:28px 0 0}
+.group>h3{font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:.02em;color:var(--dim);margin:0 16px 7px}
+.list{background:var(--cell);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.foot{font-size:13px;color:var(--dim);margin:7px 16px 0;line-height:1.35}
+.cell{position:relative;display:flex;align-items:center;gap:12px;min-height:46px;padding:10px 16px}
+.cell+.cell::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.cell .t{flex:1;min-width:0}
+.cell .t small{display:block;color:var(--dim);font-size:13px;margin-top:2px;line-height:1.3}
+.cell .v{color:var(--dim);text-align:right;font-variant-numeric:tabular-nums;max-width:62%;overflow-wrap:anywhere}
+.cell .v a{color:var(--acc);text-decoration:none}
+.cell.col{flex-direction:column;align-items:stretch;gap:8px}
+.mhead{display:flex;justify-content:space-between;gap:12px}
+.mhead span:last-child{color:var(--dim);font-variant-numeric:tabular-nums}
+.mbar{height:8px;border-radius:4px;background:var(--fill);overflow:hidden}
+.mbar i{display:block;height:100%;border-radius:4px}
+.notes{white-space:pre-wrap;font-size:14px;line-height:1.4;max-height:220px;overflow:auto;color:var(--text)}
+.cell.col small{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+button.cell{width:100%;border:0;background:none;font:inherit;color:var(--acc);text-align:left;cursor:pointer;justify-content:flex-start}
+button.cell:active{background:var(--cell2)}
+button.cell.red{color:var(--red)}
+button.cell:disabled{color:var(--dim2);cursor:default}
+.chev{color:var(--dim2);font-size:20px;line-height:1}
+/* inputs as plain right-aligned text, iOS style */
+.cell select,.cell input[type=time]{border:0;background:none;color:var(--dim);font:inherit;text-align:right;text-align-last:right;padding:0;outline:none;-webkit-appearance:none;appearance:none;max-width:60%}
+.cell select option{color:initial}
+.cell input[type=text],.cell input[type=password],.cell input[type=number]{border:0;background:none;color:var(--dim);font:inherit;text-align:right;min-width:0;width:50%;padding:0;outline:none}
+.cell input:focus{color:var(--fg)}
+.cell input[type=number]{width:90px;-moz-appearance:textfield}
+.cell:has(>input[type=text]) .t,.cell:has(>input[type=password]) .t{flex:none}
+.cell>input[type=text],.cell>input[type=password]{flex:1;width:auto}
+.cell input::-webkit-outer-spin-button,.cell input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.unit{color:var(--dim);margin-left:-8px}
+/* switch */
+input.sw{-webkit-appearance:none;appearance:none;flex:none;width:51px;height:31px;border-radius:99px;background:var(--fill);position:relative;cursor:pointer;transition:background .2s;margin:0}
+input.sw::before{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .2s}
+input.sw:checked{background:var(--green)}
+input.sw:checked::before{transform:translateX(20px)}
+/* slider: track fill from --p (set by script), 28 px thumb */
+.slide{display:flex;align-items:center;gap:12px}
+.slide svg{flex:none;color:var(--dim)}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:28px;margin:0;padding:0;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--acc) var(--p),var(--fill) var(--p))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--acc) var(--p),var(--fill) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;margin-top:-12px;box-shadow:0 .5px 4px rgba(0,0,0,.12),0 6px 13px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff;box-shadow:0 .5px 4px rgba(0,0,0,.12),0 6px 13px rgba(0,0,0,.12)}
+.pct{min-width:44px;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+/* readings */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:var(--cell);border-radius:16px;padding:12px 14px 13px;box-shadow:var(--shadow)}
+.tile .n{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600}
+.tile .n .dot{width:9px;height:9px;border-radius:50%}
+.tile .x{margin-top:6px;font:600 34px/1.05 ui-rounded,"SF Pro Rounded",-apple-system,sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.tile .x small{font-size:15px;font-weight:500;color:var(--dim);margin-left:3px;letter-spacing:0}
+.tile .l{font-size:14px;font-weight:500;margin-top:3px}
+/* homekit */
+.hk{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:16px}
+.hk canvas{background:#fff;border-radius:12px;width:150px;height:150px;image-rendering:pixelated;flex:none}
+.hk .lbl{flex:1;min-width:170px}
+.hkcode{display:inline-block;font:600 26px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;border:2px solid var(--fg);border-radius:8px;padding:3px 10px;margin:4px 0 6px}
+.hk p{margin:6px 0 0;color:var(--dim);font-size:13px}
+/* pickers (number font, screensaver) */
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding:12px 16px 14px}
+label.pick{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+label.pick input{position:absolute;opacity:0;pointer-events:none}
+label.pick img,label.pick canvas{width:100%;max-width:160px;aspect-ratio:5/4;image-rendering:pixelated;border-radius:10px;background:#000;outline:2.5px solid transparent;outline-offset:2px;transition:outline-color .15s}
+label.pick span{font-size:13px;color:var(--dim);text-align:center;line-height:1.25}
+label.pick:has(input:checked) img,label.pick:has(input:checked) canvas{outline-color:var(--acc)}
+label.pick:has(input:checked) span{color:var(--fg);font-weight:500}
+label.pick:has(input:checked)::after{content:"";position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100%}
+/* wifi list */
+.net{cursor:pointer}.net:active{background:var(--cell2)}
+.net .ck{width:18px;color:var(--acc);font-weight:600}
+.net svg{flex:none;color:var(--fg)}
+/* tasks */
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{color:var(--dim);font-weight:500;text-align:left;padding:8px 10px;cursor:pointer;user-select:none;white-space:nowrap}
+td{padding:6px 10px;border-top:.5px solid var(--sep);white-space:nowrap}
+th.n,td.n{text-align:right}
+td.warn{color:var(--orange)}td.bad{color:var(--red)}
+.mem{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600}
+.mem.ps{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.mem.in{background:var(--fill);color:var(--dim)}
+.cpubar{display:inline-block;height:5px;border-radius:3px;background:var(--acc);vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+progress{width:100%;height:6px;-webkit-appearance:none;appearance:none;border:0;border-radius:3px;background:var(--fill);overflow:hidden}
+progress::-webkit-progress-bar{background:var(--fill)}
+progress::-webkit-progress-value{background:var(--acc)}
+progress::-moz-progress-bar{background:var(--acc)}
+input[type=file]{font-size:15px;color:var(--dim);max-width:100%}
+/* bottom tab bar */
+nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+nav.tabbar a{flex:0 1 160px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:500;color:var(--dim);text-decoration:none;padding:2px 0}
+nav.tabbar a.on{color:var(--acc)}
+nav.tabbar svg{width:28px;height:28px}
+@media (max-width:520px){th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3){display:none}.hero h1{font-size:28px}}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,8px);background:rgba(30,30,32,.92);color:#fff;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);padding:10px 16px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;max-width:88vw;z-index:9;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* tiles open the history; the (i) opens the levels */
+.tile{position:relative;cursor:pointer;transition:transform .12s}
+.tile:active{transform:scale(.98)}
+.ib{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--fill);color:var(--acc);font:italic 600 15px/26px Georgia,serif;cursor:pointer;padding:0;text-align:center}
+.ib:active{background:var(--cell2)}
+/* sheet: slides up over the page */
+#sheet{position:fixed;inset:0;z-index:20;pointer-events:none}
+#sheet .dim{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0;transition:opacity .3s}
+#sheet .pane{position:absolute;left:0;right:0;bottom:0;top:calc(10px + env(safe-area-inset-top));max-width:720px;margin:auto;background:var(--bg);border-radius:14px 14px 0 0;
+  transform:translateY(105%);transition:transform .38s cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column;box-shadow:0 -4px 30px rgba(0,0,0,.18)}
+#sheet.on{pointer-events:auto}#sheet.on .dim{opacity:1}#sheet.on .pane{transform:none}
+.shead{display:flex;align-items:center;gap:8px;padding:12px 16px 6px;position:relative}
+.shead::before{content:"";position:absolute;top:5px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--dim2)}
+.shead h2{flex:1;margin:0;font-size:17px;font-weight:600;text-align:center}
+.shead button{border:0;background:none;color:var(--acc);font:inherit;font-size:17px;cursor:pointer;padding:6px 4px;min-width:64px}
+.shead .back{text-align:left}.shead .done{text-align:right;font-weight:600}
+.sbody{flex:1;overflow-y:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+/* history */
+.hhead{display:flex;align-items:flex-end;gap:12px;padding:6px 4px 12px}
+.hbig{font:600 54px/1 ui-rounded,"SF Pro Rounded",-apple-system,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.hside{display:flex;flex-direction:column;gap:4px;padding-bottom:5px;color:var(--dim);font-size:15px;white-space:nowrap}
+.chart{background:var(--cell);border-radius:16px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;box-shadow:var(--shadow)}
+.chart::-webkit-scrollbar{display:none}
+.chart .in{position:relative;height:250px}
+.trk{position:absolute;top:22px;width:14px;height:180px;border-radius:7px;background:var(--fill)}
+.trk.sel{background:linear-gradient(var(--dim2),var(--fill))}
+.fl{position:absolute;width:14px;border-radius:7px;transform-origin:50% 202px}
+.fl.sel{box-shadow:0 0 0 2px var(--fg)}
+.blab{position:absolute;top:214px;font-size:12px;color:var(--dim);white-space:nowrap;transform:translateX(-50%)}
+.hit{position:absolute;top:0;height:250px;width:26px;cursor:pointer}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin:14px 0 0;position:relative}
+.seg button{flex:1;border:0;background:none;font:inherit;font-size:14px;font-weight:500;color:var(--fg);padding:7px 0;border-radius:7px;cursor:pointer;position:relative;z-index:1}
+.seg .knob{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:7px;background:var(--cell);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);transition:transform .25s cubic-bezier(.32,.72,0,1)}
+.seg.r .knob{transform:translateX(100%)}
+.hstats{margin-top:20px}
+/* levels */
+.lnow{text-align:center;padding:4px 0 14px}
+.lnow .v{font:600 60px/1 ui-rounded,"SF Pro Rounded",-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+.lnow .u{color:var(--dim);font-size:15px;margin-top:4px}
+.lnow .w{font-size:17px;font-weight:600;margin-top:6px}
+.bands{display:flex;flex-direction:column;gap:10px}
+.band{display:flex;align-items:center;justify-content:space-between;height:44px;border-radius:22px;padding:0 18px;font-size:15px;font-weight:600;color:#fff;
+  opacity:0;transform:translateY(16px);animation:bin .32s cubic-bezier(.32,.72,0,1) forwards}
+.band .r{font-weight:500;font-variant-numeric:tabular-nums;opacity:.92}
+.band.cur{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--fg)}
+.band.lt{color:#1c1c1e}
+@keyframes bin{to{opacity:1;transform:none}}
+.lnote{color:var(--dim);font-size:13px;margin:14px 4px 0}
+.ltext{font-size:15px;line-height:1.45;margin:14px 4px 0}
+.comfort{background:var(--cell);border-radius:16px;padding:10px 6px 4px;box-shadow:var(--shadow);margin-bottom:16px}
+.comfort svg{display:block;width:100%;height:auto}
+</style>
+</head>
+<body>
+<div class="sbarw"><div class="sbar"><div class="sbtop"><div class="sbl" id="sbar"></div><div class="sbbat" id="sbbat"></div></div><div class="sbr air" id="sbair"></div></div></div>
+<div class="wrap hero"><h1 id="name">Air Monitor</h1><div class="sub" id="sub">CGDN1</div></div>
+<main class="wrap">
+
+<!-- ============================================================== Overview -->
+<div class="tab" id="t-overview">
+<div class="group"><h3>Air</h3><div class="tiles" id="readings"></div></div>
+<div class="group" id="outGrp" hidden><h3>Outside</h3><div class="list" id="outside"></div><div class="foot" id="outFoot"></div></div>
+<div class="group"><h3>HomeKit</h3><div class="list" id="hk"></div><div class="foot" id="hkFoot"></div></div>
+<div class="group"><h3>Wi-Fi</h3><div class="list" id="wifi"></div></div>
+</div>
+
+<!-- ============================================================== Settings -->
+<div class="tab" id="t-settings">
+<div class="group"><h3>Wi-Fi</h3><div class="list">
+  <div class="cell"><div class="t">Network</div><div class="v" id="curNet">—</div></div>
+  <button class="cell" id="scan">Choose a Network…</button>
+  <div id="nets"></div>
+</div></div>
+<div class="group" id="joinGrp" hidden><h3>Join</h3><div class="list">
+  <div class="cell"><div class="t">Name</div><input type="text" id="ssid" placeholder="network" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  <div class="cell"><div class="t">Password</div><input type="password" id="pass" placeholder="required" autocomplete="new-password"></div>
+  <button class="cell" id="saveWifi">Join Network</button>
+</div><div class="foot">The device reconnects with the new network; this page then answers at its new address.</div></div>
+
+<div class="group"><h3>Device</h3><div class="list">
+  <div class="cell"><div class="t">Name</div><input type="text" data-k="name" data-restart maxlength="31"></div>
+  <div class="cell"><div class="t">Host name</div><input type="text" data-k="host" data-restart maxlength="32" autocapitalize="off" spellcheck="false" id="host"></div>
+</div><div class="foot" id="hostFoot">Name: HomeKit and the screen. Host name: open this page as http://&lt;host name&gt;.local (a-z, 0-9, "-"; empty = default). Changing either restarts the device.</div></div>
+
+<div class="group"><h3>Display</h3><div class="list">
+  <div class="cell col"><div class="t">Screen brightness</div>
+    <div class="slide"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.6" fill="currentColor"/><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"/></g></svg><input type="range" min="1" max="255" data-k="contrast" data-scale="255"><svg width="22" height="22" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 .9v2M8 13.1v2M.9 8h2M13.1 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3"/></g></svg><span class="pct"></span></div></div>
+  <div class="cell"><div class="t">Status light<small>the colour of the reading shown</small></div><input type="checkbox" class="sw" data-k="led_on"></div>
+  <div class="cell col"><div class="t">Light brightness</div>
+    <div class="slide"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.6" fill="currentColor"/><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"/></g></svg><input type="range" min="1" max="100" data-k="led_level" data-scale="100"><svg width="22" height="22" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 .9v2M8 13.1v2M.9 8h2M13.1 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3"/></g></svg><span class="pct"></span></div></div>
+  <div class="cell"><div class="t">Temperature in °F</div><input type="checkbox" class="sw" data-k="temp_f"></div>
+  <div class="cell"><div class="t">Turn pages by themselves<small>pauses for a minute after a touch</small></div><input type="checkbox" class="sw" data-k="rotate_on"></div>
+  <div class="cell"><div class="t">Every</div><input type="number" min="3" max="3600" data-k="rotate_s" inputmode="numeric"><span class="unit">s</span></div>
+  <div class="cell"><div class="t">Clock page<small>one more page with the time and date</small></div><input type="checkbox" class="sw" data-k="clock_page"></div>
+  <div class="cell"><div class="t">24-hour clock</div><input type="checkbox" class="sw" data-k="clock_24h"></div>
+</div><div class="foot">With pages turning, switch the screensaver off to keep them turning after it would start.</div></div>
+
+<div class="group"><h3>Night</h3><div class="list">
+  <div class="cell"><div class="t">Night mode</div><input type="checkbox" class="sw" data-k="night_on"></div>
+  <div class="cell"><div class="t">From</div><input type="time" data-k="night_from" data-min></div>
+  <div class="cell"><div class="t">To</div><input type="time" data-k="night_to" data-min></div>
+  <div class="cell"><div class="t">Screen</div><select data-k="night_mode" data-num><option value="0">Dimmed</option><option value="1">Off (a touch shows it 30 s)</option></select></div>
+  <div class="cell"><div class="t">Status light off</div><input type="checkbox" class="sw" data-k="night_led_off"></div>
+</div><div class="foot" id="tzFoot">Times are the device's local time. Unless it is switched off, the status light dims with the screen.</div></div>
+
+<div class="group"><h3>Time</h3><div class="list">
+  <div class="cell"><div class="t">Time zone</div><div class="v" id="tzCur">—</div></div>
+  <div class="cell"><div class="t">Device time</div><div class="v" id="devTime">—</div></div>
+  <button class="cell" id="tzSet">Use This Browser's Time Zone</button>
+</div><div class="foot">The clock comes from the internet (NTP); the time zone is taken from this browser.</div></div>
+
+<div class="group"><h3>Number Font</h3><div class="list"><div class="picks" data-pick="digit_font"><!--FONT-PREVIEWS-->
+<label class="pick"><input type="radio" name="font" value="0"><img alt="Classic" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAEMAQAAAACdcVIQAAAChElEQVR42u1ZQY6kMAysTDiuBE/ZH9BPhx/sU+AO8hyS2GE20+oYz86sZB8i1G2VTEFccQF4ePywINqAkVIsMV9sIDqQFuDtVbA3AFjDAzhDCiBfPLCGCWnpRRwpVUpEdABzugJGWvLSi3gOqdIQQpiAPYQQwgCcAXnpRcSWKiUiWoCYaQQOlKUXEUAhEshEPgD8QVlUiDHTmBn9PPFlxD3TmIodDBDnTGMidDNAZBrXQuNNxOc0ahCf06i6a0/0RE/sSuSOIxsciLzBFYiynbkJATs3Ic3NcMvhRgnM3Cg1iNwWuQsB0oU0iA0io3RKtRZeidylm6teCiayxagKsRDZfOoqxEJk881UIZbaWg9dubkyfy0alYipuCaN3s080RP/SeIsc+Fhg1jPhSaIsZ4LFwvEvZ4LJwvEuZ4LDwvE61xogBivWshE/tYgTkyjuAFM5KBAjAfTKI7FwaUrEHdhj7WQidzToeJlxKdeSv7z6Ef08PhZkc03kvecrTnSuVx72YLiGfJunFSIkTdeVddIdONkX0xM8QzZ41R23Lm027Gqi+6c7PdyVD6rutY7J/vmxDHeOdk3J47zzsm+OXGgEodexPbEgVUErBexSSMwSrm9iE0agVPK9aOrJ3ri1yZ+8pVCzEKdFk74+AlAzEKdFv79mULMQqUWXrpQ/nXQIjaJrMxCpRZ+JLIyC/sRmUgzLWQizbSQibTSQqnNSguZPzMtZCJdCz3RE78vsZoLLbSQe7eZFoq+mGkha6CZFuIyF1po4XmZCy20cLxoIVXas92ZC0PtGZa2rv0CyeN+8QzjVoyBTsSh0JgeBZCFZWETEb/0cyFrYT3GFiLdLfT4L+Mda2lffl4XBFQAAAAASUVORK5CYII="><span>Classic</span></label>
+<label class="pick"><input type="radio" name="font" value="1"><img alt="Bold" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAEMAQAAAACdcVIQAAADHUlEQVR42u1YS46rMBCsiWeJRI7iA0SCo/OUHICjOBJLrH4LjH9A3qS7Ry8LehHPMKSmaXe7igLOOONjo6NlJar/cnkbaV6WZSVaIVuigYMYkFoioiGsjol4AYB2+RJs+LAA0KRL7yPa/EoTVsOs4/bGiDTEDyFiAtHKMYYtHl2CaFVzfFarGNFfrwCAP9fvcuPfRnwuQHhgAgDfw8ty9AFwQWrwiPlZJuIj/DIB6MPPvUodx21ves1+nOKHFmI520qI+jc2qbRyxEExxyntvE1NJM6xlTJXuzAWACIXiAYAzeDxTBlhM7xSHc1Bg2t0z1iSFxuxiWeELSedjWhj/Zr8vFV5alOeaWzEIW3GUHAYF9FkpbNFB3ERQ+WeX30921xEu5buoXea+bg0eYOz53qVjYtGpSWcIEdzzGJMxGaPD0WIdsvT4p3xysw15LurgWjU2bUpZ1Cnjv2REud1eHjzwgyAuB2+vlhRQphBAwzFKeJwoa01Y3efUW279Ay//XfJ9bMbR3XEXhvRqz/1pIE45M87SmZm7fAurIYoU38sn2KjJyIge67POOPDYs8obKOwYnT41igEDK0zyEDcMQqBLpvvCyNFIhfWdEqkhNmaIlcrJj/ihLpnqAwpiTbbhlVhBbsVU3yNu+N+cBH3jEL/JchxYxQufChwPg6MwpE9hbcgGVGsLlkib+e4bxSOgr0e/6UshP04/ZIs7H9BaNo02x+mcQdFxKnY+REN7Hrtx4jfOwSRHZj3m0ibFUZhIK5IXUzEQF1aPGM25ewzgS9rijFbH4I6tkSBuF1G4k6QY2EUAgBctvOypxbxdd08Ua7ElxLHztHsmRQS5qqMwrWw/dvsWmipOCouXOHwTI6YRiVZFGb9P4ynHopRUTjNXhiFTMQXRiET0R4bheyZ8S/Z8MKcmMzyku61UefC2iik2gXg1LE/ZFbm+0xtFM5B7RETsTYK5YhdtCDvRORinh37pOgKU9Mht38+UUkl3ZORtxCx187R59Ji1ECccuBe2I9dIFeiWcMDyIxColnoUyTaXg2QWeqlnHHGB8RfJ5rpgzALCM4AAAAASUVORK5CYII="><span>Bold</span></label>
+<label class="pick"><input type="radio" name="font" value="2"><img alt="Mono" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAEMAQAAAACdcVIQAAADgklEQVR42u1aQY6sIBB9Y/XShDmKN9Cjs+gDcBQ7cSmpvwAEFDtNQfJn0WwUNa8fVUVV8WaA7/iOPzsU+5t5P70ZKpFm9oC8h5v1eKUFiMQOkZlZuzkfbB32UEuREYBWNz9IsoijZzQzu2VzuAHAEo7KIzK71VKCSLWIAwBM3pon48p9HfygHEcdySZer+I43rzTIo5DXDQ2d5mAJX4wSRDDsMDPw9+GG5kdVTAa7z5YlD7ikEW+DmN5hgUv2cqrETdYNzEB5XUNoUqO22HIW9dXIv5GZ5v8/RgeVCFa++6LRcLxiTT+NuAajtUZ98iGIR2GRzPPLdFT2om2Zc+8yTw9EEdYAHRY9WPExzXhGABqdbE0duM4HZFpWhEpbuglDR45YlzmKwvwllXbchoXI8ZlKp3hixF13IRTFpRSRDqbdOsQPSZBH+W9WcgUKmmgWEOxRmOmmA5XPHM/iTke/ZMrijNL+8eASLERxcyr71Z4b/KMESbSG47RMYDqwnGCRV+OiRn7cKR7Mwo5UmLGPr4e780oRJwaynB51cExpJNJy76OjpmzvGZkpzgdjjHMIGb481w9xwcAMICZf9LGkZs8Qz0apI8+XHoj2u4ct+6IRhY9w/16l2wrNXJ8ZGcaSYQXQn5t3Nff8R1/a5R1QrWLI7ykE2a9WjViSSd00pwQsagTxqeQaKQFndAJQbu0A7jqhELEoXQ8pzTVkohjUScME92jzujmel3UCQHA/goRb3XC50tcXa0vgOYZKz8Bi/jE/k4nnESIBZ2wsZN6pxMaEeJWOr/Z7t1e84cnndCHuu7x0/rsbWmXclIe3ZPjGNbCMdNTxh4Gj2c5A1rDRLJql7dUUhWUpCpcPpySyNyS5lnAkeJfprJiIbfjRSd0aaNJGbad90w8XCudVAeSR7j36nzuALSU40UnDNepwY6mWK9H6apPOqE3xD7L9/VJJwwxbkLxHgSO2U8+AjFrqu4pCr3nkdaIOcJLPGPeCgGD3DFOg3Mc9zip5ljSCcf0Uo2oC2WraV/f6IRbU6ZYCjmjgeONTjjKEa+0WLfV64tOqHiHctGzC88K3jFBJ5xA7nnoXerVwpNOyG5PryTchbc6oeDs+sGHpgfi0rsjtRnw0gFxK8C3IZr0urWcNNkfLhH+40dSr8+I5BsAt1VUrD5ybc/rhOS4zYxmxO/4jv84/gGWlliJHXyLewAAAABJRU5ErkJggg=="><span>Mono</span></label>
+<label class="pick"><input type="radio" name="font" value="3"><img alt="Segment" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAEMAQAAAACdcVIQAAACH0lEQVR42u2ZQYrjMBBFv6PZDAR8kgYfoAfl6IIcIFcRJJsGmT8LRVIpNsy4nIakqVqY51JRyJJSX1IAM7NXNUcydFDtoMs4kowdbM/YB04Ajh1szzh0bywuLtp0fXQL2JVxAmYAmCUc62AoZiYB8CSjBF+bDoqFc5/iswSG0nRQLJywBMdYPNvHcVqDNoza9WiBFmiBFviPapafVwmOoXgUFTeVQiuB1aNQhVjEQMJn9Sh3ACSZ1mGHurpVUGacy2MJmowR+DwBuAHACcAtStDNNceyJVtMum49Op5J1m3fSAkadQ1HfAxD3j7NwzBMCAKsUligBVrg2+h1ro/1NHyhlPIdNbyehq9JSvn2j5lvwJ/uNPz7Jpp+6ml4Xab3Loper5918xE62JvRzOxFzN938A163l57WF4ovII3/64dAAQJD3zQ/KLvF1DtMlPy5j4ur6QeWNfHswQAF8GbMzqSHIMAwF0bK6oZyeSjBIyp8f9n/CWXEWcJmFxjXcV1ZTm7cm4VTttJWaAFWuC3BJIfeRNa4TQ31lbcIAFjbKxVBQmAOzdWKleQ8MCbM/oizV5otNfo9bf1MQ8ZnjiOeVr7Sd831z75MmKejBmzk1GVkVyRWVNXC7RAC3y7wNMsT8NfRa8b62o4Sw2nD2C6O5U1PEtKKDpzAZjuzsuzTsNMr3kalnpd+6jdU7hOr5EzVqfmq5f/Oz6w3RaavaX9BfXJIQM4eNM+AAAAAElFTkSuQmCC"><span>Segment</span></label>
+<label class="pick"><input type="radio" name="font" value="4"><img alt="Dots" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAEMAQAAAACdcVIQAAAB+ElEQVR42u2YzWrDMAzH/0w7BvwqgT2A8+iGXTuaR8lojg7awXbshLA2dkrdVjo0RhGmsX7WFyAi8vpC7J76wnoAiPWF9SUoBwD4uHWvTcPGP801w5t3fD/DHsA4AegndLNmx45PIx494gWbg0e1gMctDAWzDM9YAID3jAqeUUOtPJ68/03WV88MblJ5QHwUHjN5BGyy5lSjDWrhMf5Hf1Xcguys2Xk8RLOiTRcNzRqh59E8Fvv6/jwuLw9ZbawauIDHBEwQTEP4opZghJ4r8vnfyy6caldAz2mVchpzcgXRw3lcV3gbxUVh90GexyRiCo/7DceIYXZ8fIruw0VsfWEXDb2mhMeYnZcYCo/7DbcwfGEeRURqEz5bNoCyfLZ8tmEyE0aG+QGgDbWjhL1sww5APwLoxinopleOj8rGX4BNUk36mnLvOW5i6Kc0jWB2s2E/An5qHRN218dXlfFI7XE1xZLKMh4hPOI4z7gOk0JJr00yrqmER21WC7LKcMlXs1ktDsnXYnhMvl4upv6nqnw9X5X58pTeGZWMHhUDALv4aAWKbMMpgSg7u26nwKr6ax/BHH0lPK6nrm2DMKeB+Y0awWyfYX8gj/V3HwOfrf62ri3WMbsOudm1bQCYhmKZ58MlHefC9h26j1Xve49opob64qOIyG75Awf8wKuWmmrvAAAAAElFTkSuQmCC"><span>Dots</span></label>
+<!--/FONT-PREVIEWS--></div></div>
+<div class="foot">How the readings are drawn on the screen. Applies at once.</div></div>
+
+<div class="group"><h3>Screensaver</h3><div class="list">
+  <div class="cell"><div class="t">Screensaver</div><input type="checkbox" class="sw" data-k="saver_on"></div>
+  <div class="cell"><div class="t">Start after</div><input type="number" min="5" max="65535" data-k="screensaver_s" inputmode="numeric"><span class="unit">s</span></div>
+  <div class="picks" data-pick="saver_style" style="border-top:.5px solid var(--sep)">
+    <label class="pick"><input type="radio" name="saver" value="0"><canvas width="160" height="128"></canvas><span>Bounce<br>the current reading</span></label>
+    <label class="pick"><input type="radio" name="saver" value="1"><canvas width="160" height="128"></canvas><span>Cycle<br>every reading</span></label>
+    <label class="pick"><input type="radio" name="saver" value="2"><canvas width="160" height="128"></canvas><span>Overview<br>all readings, full screen</span></label>
+    <label class="pick"><input type="radio" name="saver" value="3"><canvas width="160" height="128"></canvas><span>Stars<br>a star field</span></label>
+    <label class="pick"><input type="radio" name="saver" value="4"><canvas width="160" height="128"></canvas><span>Still<br>the reading, no motion</span></label>
+    <label class="pick"><input type="radio" name="saver" value="5"><canvas width="160" height="128"></canvas><span>Clock<br>time and date</span></label>
+  </div>
+  <button class="cell" id="saverTry">Show on the Device Now</button>
+</div><div class="foot">Default: on, after 120 s. Any touch ends it.</div></div>
+
+<div class="group"><h3>Weather</h3><div class="list">
+  <div class="cell"><div class="t">Weather page<small>one more page on the screen: the weather outside</small></div><input type="checkbox" class="sw" data-k="weather_on"></div>
+  <div class="cell"><div class="t">Location</div><div class="v" id="wxPlace">—</div></div>
+  <div class="cell"><div class="t">Find</div><input type="text" id="wxQ" placeholder="city or town" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"></div>
+  <div id="wxRes"></div>
+  <div class="cell"><div class="t">Now</div><div class="v" id="wxNow">—</div></div>
+</div><div class="foot">Weather from Open-Meteo (open-meteo.com), refreshed every 15 minutes while the page is on.</div></div>
+
+<div class="group"><h3>Sensors</h3><div class="list">
+  <div class="cell"><div class="t">Temperature correction<small>added after the self-heating compensation</small></div><input type="number" step="0.1" data-k="temp_offset" inputmode="decimal"><span class="unit">°C</span></div>
+  <div class="cell"><div class="t">Humidity correction</div><input type="number" step="0.5" data-k="rh_offset" inputmode="decimal"><span class="unit">%</span></div>
+  <div class="cell"><div class="t">CO₂ correction</div><input type="number" step="1" data-k="co2_offset" inputmode="numeric"><span class="unit">ppm</span></div>
+  <div class="cell"><div class="t">Calibrated particles<small>the monitor's calibration curve for PM2.5 and PM10; off: the sensor's own values</small></div><input type="checkbox" class="sw" data-k="pm25_cal"></div>
+  <div class="cell"><div class="t">CO₂ self-calibration<small>assumes fresh air (~420 ppm) at least once a week</small></div><input type="checkbox" class="sw" data-k="co2_asc"></div>
+  <div class="cell"><div class="t">Particle levels<small>the colours and words for PM2.5 and PM10</small></div><select data-k="pm_std" data-num><option value="0">China (default)</option><option value="1">US EPA</option><option value="2">European</option></select></div>
+  <div class="cell"><div class="t">CO₂ alert<small>the light flashes red at or above the level</small></div><input type="checkbox" class="sw" data-k="co2_alert_on"></div>
+  <div class="cell"><div class="t">Alert level<small>also HomeKit "CO₂ detected" and MQTT co2_alert</small></div><input type="number" min="500" max="5000" step="50" data-k="co2_alert_ppm" inputmode="numeric"><span class="unit">ppm</span></div>
+  <button class="cell" id="cal">Calibrate CO₂ to 420 ppm…</button>
+</div><div class="foot">Before calibrating, run the monitor outdoors or by an open window for 3 minutes.</div></div>
+<div class="group"><h3>History</h3><div class="list">
+  <div class="cell"><div class="t">Stored<small>hourly averages, lows and highs, kept for 31 days</small></div><div class="v" id="histHours">—</div></div>
+  <button class="cell" id="histCsv">Download as CSV</button>
+  <button class="cell red" id="histClear">Clear History…</button>
+</div><div class="foot">Tap a reading on the Overview for its history; ⓘ explains its levels.</div></div>
+
+<div class="group"><h3>Battery</h3><div class="list">
+  <div class="cell"><div class="t">Screen off after<small>0 = never (default 600)</small></div><input type="number" min="0" data-k="display_off_s" inputmode="numeric"><span class="unit">s</span></div>
+  <div class="cell"><div class="t">Switch off after idle<small>0 = never (default 1800)</small></div><input type="number" min="0" data-k="power_off_s" inputmode="numeric"><span class="unit">s</span></div>
+  <div class="cell"><div class="t">Battery saver<small>Wi-Fi power save, CO₂ every 30 s, PM sampled</small></div><input type="checkbox" class="sw" data-k="battery_saver"></div>
+  <div class="cell"><div class="t">PM sample interval<small>the fan runs 30 s per sample; 0 = always on</small></div><input type="number" min="0" data-k="pm_interval_s" inputmode="numeric"><span class="unit">s</span></div>
+  <div class="cell"><div class="t">CPU power saving<small>experimental: 80 MHz when idle, light sleep while the light is off</small></div><input type="checkbox" class="sw" data-k="cpu_saver"></div>
+</div><div class="foot">These apply only on battery; on USB everything runs at full rate.</div></div>
+
+<div class="group"><h3>HomeKit</h3><div class="list">
+  <div class="cell"><div class="t">HomeKit</div><input type="checkbox" class="sw" data-k="homekit" data-restart></div>
+  <div class="cell"><div class="t">Certified pairing<small>with the board's Apple authentication chip</small></div><input type="checkbox" class="sw" data-k="hk_mfi" data-restart></div>
+  <button class="cell red" id="hkReset">Remove All Pairings…</button>
+</div><div class="foot">Changing a switch here restarts the device.</div></div>
+
+<div class="group"><h3>MQTT</h3><div class="list">
+  <div class="cell"><div class="t">MQTT</div><input type="checkbox" class="sw" data-k="mqtt_on"></div>
+  <div class="cell"><div class="t">Status</div><div class="v" id="mqState">—</div></div>
+  <div class="cell"><div class="t">Broker</div><input type="text" data-k="mqtt_uri" placeholder="mqtt://192.168.1.10" autocapitalize="off" spellcheck="false" maxlength="95"></div>
+  <div class="cell"><div class="t">User</div><input type="text" data-k="mqtt_user" placeholder="none" autocapitalize="off" spellcheck="false" maxlength="32"></div>
+  <div class="cell"><div class="t">Password</div><input type="password" data-k="mqtt_pass" id="mqPass" autocomplete="new-password" maxlength="64"></div>
+  <div class="cell"><div class="t">Base topic</div><input type="text" data-k="mqtt_topic" id="mqTopic" autocapitalize="off" spellcheck="false" maxlength="64"></div>
+  <div class="cell"><div class="t">Home Assistant discovery</div><input type="checkbox" class="sw" data-k="mqtt_ha"></div>
+  <div class="cell"><div class="t">Publish every</div><input type="number" min="5" max="3600" data-k="mqtt_interval_s" inputmode="numeric"><span class="unit">s</span></div>
+</div><div class="foot">Readings go to &lt;base topic&gt;/state as JSON (retained); &lt;base topic&gt;/status is online / offline. With discovery the sensors appear in Home Assistant by themselves (MQTT integration).</div></div>
+
+<div class="group"><h3>Bluetooth</h3><div class="list">
+  <div class="cell"><div class="t">Home Assistant Bluetooth proxy</div><input type="checkbox" class="sw" data-k="bt_proxy" data-restart></div>
+  <div class="cell"><div class="t">Status</div><div class="v" id="btState">—</div></div>
+  <div class="cell"><div class="t">Active scanning<small>asks devices for their scan response; more radio time</small></div><input type="checkbox" class="sw" data-k="bt_active"></div>
+  <div class="cell"><div class="t">Also on battery<small>otherwise scanning pauses until USB is back</small></div><input type="checkbox" class="sw" data-k="bt_battery"></div>
+</div><div class="foot">Home Assistant finds the proxy by itself (ESPHome integration, port 6053, no encryption key) and uses it for Bluetooth devices nearby: it listens to their broadcasts, and can connect to up to 3 at a time for integrations that need a connection. Turning it on or off restarts the device.</div></div>
+
+<div class="group"><h3>Security</h3><div class="list">
+  <div class="cell"><div class="t">Admin password</div><input type="password" id="adminPass" autocomplete="new-password"></div>
+  <button class="cell" id="setPass">Set Password</button>
+</div><div class="foot">Protects settings and updates (user "admin"). Empty = no password.</div></div>
+
+<div class="group"><h3>Backup</h3><div class="list">
+  <button class="cell" id="cfgSave">Download Settings</button>
+  <button class="cell" id="cfgLoad">Restore Settings…</button><input type="file" id="cfgFile" accept=".json,application/json" hidden>
+</div><div class="foot">A JSON file of every setting except the passwords (Wi-Fi, MQTT, admin), which stay on the device.</div></div>
+</div>
+
+<!-- ============================================================== Status -->
+<div class="tab" id="t-status">
+<div class="group"><h3>Device</h3><div class="list" id="device"></div></div>
+<div class="group"><h3>FreeRTOS tasks</h3><div class="list"><div class="scroll"><table>
+  <thead><tr><th data-k="name">Task</th><th data-k="state">State</th><th data-k="core" class="n">Core</th><th data-k="prio" class="n">Prio</th><th data-k="cpu" class="n">CPU</th><th data-k="stack_free" class="n">Stack free</th><th data-k="stack_psram">Stack in</th></tr></thead>
+  <tbody id="tasks"></tbody></table></div></div>
+<div class="foot" id="taskSum"></div>
+<div class="foot">CPU: share of both cores since the last refresh. Stack free: the lowest since the task started; under 768 bytes is shown in orange, under 512 bytes (red) is close to an overflow.</div></div>
+<div class="group"><h3>Software Update</h3><div class="list">
+  <div class="cell"><div class="t" id="updTitle">Firmware<small id="updSub"></small></div></div>
+  <div class="cell col" id="updNotesCell" hidden><div class="notes" id="updNotes"></div><progress id="updProg" value="0" max="100" hidden></progress></div>
+  <button class="cell" id="updInstall" hidden>Download and Install</button>
+  <button class="cell" id="updCheck">Check for Update</button>
+  <div class="cell"><div class="t">Check automatically<small>once a day; installing always waits for you</small></div><input type="checkbox" class="sw" data-k="upd_auto"></div>
+</div><div class="foot">Updates come from the project's GitHub releases. The new firmware goes to the other slot and is checked before the device restarts into it.</div></div>
+<div class="group"><h3>Install from File</h3><div class="list">
+  <div class="cell col"><input type="file" id="fw" accept=".bin,application/octet-stream"><progress id="prog" value="0" max="100" hidden></progress></div>
+  <button class="cell" id="upload">Install Update</button>
+  <button class="cell red" id="reboot">Restart…</button>
+</div><div class="foot">An application image (.bin) is written to the other slot, checked, and the device restarts into it.</div></div>
+</div>
+
+</main>
+<nav class="tabbar">
+  <a href="#overview" data-t="overview"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19a9 9 0 1 1 18 0"/><path d="M14 19l5-6"/><circle cx="14" cy="19" r="1.6" fill="currentColor"/></svg>Overview</a>
+  <a href="#settings" data-t="settings"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12.3 3.5h3.4l.6 2.9 2 .9 2.5-1.6 2.4 2.4-1.6 2.5.9 2 2.9.6v3.4l-2.9.6-.9 2 1.6 2.5-2.4 2.4-2.5-1.6-2 .9-.6 2.9h-3.4l-.6-2.9-2-.9-2.5 1.6-2.4-2.4 1.6-2.5-.9-2-2.9-.6v-3.4l2.9-.6.9-2-1.6-2.5 2.4-2.4 2.5 1.6 2-.9z"/><circle cx="14" cy="14" r="3.6"/></svg>Settings</a>
+  <a href="#status" data-t="status"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="14" r="10"/><path d="M14 12.5v7"/><circle cx="14" cy="8.6" r="1.3" fill="currentColor" stroke="none"/></svg>Status</a>
+</nav>
+<div id="toast"></div>
+<div id="sheet"><div class="dim"></div><div class="pane"><div class="shead"><button class="back" id="shBack"></button><h2 id="shTitle"></h2><button class="done" id="shDone">Done</button></div><div class="sbody" id="shBody"></div></div></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const COLOURS = {"green":"#34c759","yellow":"#ffcc00","orange":"#ff9500","red":"#ff3b30","dark red":"#c2306e","purple":"#af52de","blue":"#0a84ff","white":"#d1d1d6"};
+const METRICS = [["pm25","PM2.5","µg/m³"],["pm10","PM10","µg/m³"],["co2","CO₂","ppm"],["temp","Temperature","°C"],["rh","Humidity","%"]];
+const SHORT = {pm25:"PM2.5", pm10:"PM10", co2:"CO₂", temp:"", rh:""};
+let cfg = {}, state = null;
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),3000); }
+async function api(path, opts={}){
+  const r = await fetch(path, opts);
+  let j = null; try { j = await r.json(); } catch {}
+  if (!r.ok) throw new Error((j && j.message) || r.status + " " + r.statusText);
+  return j;
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function dur(s){ const d=Math.floor(s/86400), h=Math.floor(s/3600)%24, m=Math.floor(s/60)%60; return (d?d+"d ":"")+h+"h "+m+"m"; }
+const rows = (list) => list.map(([a,b]) => `<div class="cell"><div class="t">${a}</div><div class="v">${b}</div></div>`).join("");
+
+function showTab(){
+  const t = (location.hash || "#overview").slice(1);
+  const name = ["overview","settings","status"].includes(t) ? t : "overview";
+  for (const a of document.querySelectorAll("nav.tabbar a")) a.classList.toggle("on", a.dataset.t === name);
+  for (const d of document.querySelectorAll(".tab")) d.classList.toggle("on", d.id === "t-" + name);
+  if (name === "status") refreshTasks();
+}
+window.addEventListener("hashchange", () => { showTab(); scrollTo(0, 0); });
+
+function reading(s, k){
+  const m = s.readings[k], dec = k === "temp" ? 1 : 0;
+  if (!m || m.value === null) return {v:"—", col:"var(--dim2)", lvl:"", unit:""};
+  let x = m.value, unit = METRICS.find(r => r[0] === k)[2];
+  if (k === "temp" && cfg.temp_f) { x = x*9/5+32; unit = "°F"; }
+  return {v: x.toFixed(dec), col: COLOURS[m.colour] || "var(--dim2)", lvl: m.level || "", unit};
+}
+
+function wifiIcon(on, rssi, w = 16){
+  const bars = !on ? 0 : rssi > -60 ? 3 : rssi > -72 ? 2 : 1, o = (i) => i <= bars ? 1 : .25;
+  return `<svg width="${w}" height="${w*13/16}" viewBox="0 0 16 13"><path d="M1 4.5a10 10 0 0 1 14 0" fill="none" stroke="currentColor" opacity="${o(3)}" stroke-width="1.9" stroke-linecap="round"/>` +
+         `<path d="M3.6 7.2a6.2 6.2 0 0 1 8.8 0" fill="none" stroke="currentColor" opacity="${o(2)}" stroke-width="1.9" stroke-linecap="round"/>` +
+         `<circle cx="8" cy="10.8" r="1.7" fill="currentColor" opacity="${o(1)}"/></svg>`;
+}
+function homeIcon(){
+  return `<svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-linejoin="round">` +
+         `<path d="M1.2 6.6 7.5 1.2l6.3 5.4v7.2H1.2z" stroke-width="1.3"/>` +
+         `<path d="M3.9 8 7.5 4.9 11.1 8v3.4H3.9z" stroke-width="1.15"/>` +
+         `<rect x="6.2" y="8.1" width="2.6" height="2.1" rx=".3" stroke-width="1"/></svg>`;
+}
+function batteryColour(pct){ return pct <= 20 ? "var(--red)" : pct <= 50 ? "var(--yellow)" : "var(--green)"; }
+function batteryIcon(pct, usb, charging){
+  const w = Math.round(Math.max(0, Math.min(100, pct)) * 18 / 100);
+  const col = batteryColour(pct);
+  const bolt = usb ? `<path d="M12.5 1 8.3 7h3l-1.6 5 4.8-6.6h-3z" fill="var(--fg)" stroke="var(--bg)" stroke-width=".9"/>` : "";
+  return `<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".75" y=".75" width="21.5" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".45"/>` +
+         `<rect x="23.2" y="4.2" width="1.8" height="4.6" rx=".9" fill="currentColor" opacity=".45"/><rect x="2.5" y="2.5" width="${w}" height="8" rx="1.6" fill="${col}"/>${bolt}</svg>`;
+}
+
+function statusBar(s){
+  const w = s.wifi, k = s.homekit, p = s.power;
+  const wifiTxt = `<span class="lt">` + (w.connected ? `${esc(w.ssid)} <span class="k">${w.rssi} dBm</span>` : (w.setup_ap ? `setup: ${esc(w.ap_ssid)}` : (w.ssid ? "connecting…" : "no Wi-Fi"))) + `</span>`;
+  const hkTxt = `<span class="lt">${!k.running ? "off" : k.paired ? "paired" : "not paired"}</span>`;
+  const f = s.firmware;
+  $("sbar").innerHTML = [
+    `<span class="si" title="Firmware ${esc(f.version)} · ${esc(f.partition)} · built ${esc(f.built || "")}"><span class="k">FW</span>${esc(f.version)}</span>`,
+    `<span class="si ${w.connected ? "" : "off"}" title="Wi-Fi${w.connected ? " · " + esc(w.ip) : ""}">${wifiIcon(w.connected, w.rssi)}${wifiTxt}</span>`,
+    `<span class="si ${k.running && k.paired ? "hkon" : "off"}" title="HomeKit${k.paired ? " · " + k.paired + " controller(s)" : ""}">${homeIcon()}${hkTxt}</span>`,
+    `<span class="si" title="Uptime"><span class="k">Up</span>${dur(f.uptime_s)}</span>`,
+  ].join("");
+  $("sbbat").title = `${p.usb ? (p.charging ? "Charging" : "On USB, charged") : "On battery"} · ${(p.battery_mv/1000).toFixed(2)} V`;
+  $("sbbat").innerHTML = `${p.battery_pct}%${batteryIcon(p.battery_pct, p.usb, p.charging)}`;
+  $("sbair").innerHTML = METRICS.map(([key, label]) => { const r = reading(s, key);
+    return `<span class="chip" data-h="${key}" role="button" title="${label}${r.lvl ? " · " + esc(r.lvl) : ""} · tap for history"><span class="dot" style="background:${r.col}"></span>` +
+           `${SHORT[key] ? `<span class="k">${SHORT[key]}</span>` : ""}${r.v}${r.v !== "—" && (key === "temp" || key === "rh") ? r.unit : ""}</span>`; }).join("");
+  $("sub").textContent = s.name === "Qingping Air Monitor Lite" ? "" : "Qingping Air Monitor Lite";
+  $("sub").hidden = !$("sub").textContent;
+}
+
+function qrMatrix(text){
+  const data = Array.from(new TextEncoder().encode(text));
+  // per version: EC codewords per block, [[blocks, data codewords per block]] (level M)
+  const V = [null, [10,[[1,16]]], [16,[[1,28]]], [26,[[1,44]]], [18,[[2,32]]], [24,[[2,43]]], [16,[[4,27]]]];
+  const ALIGN = [null, [], [6,18], [6,22], [6,26], [6,30], [6,34]];
+  let ver = 1;
+  const cap = (v) => V[v][1].reduce((a,[n,d]) => a + n*d, 0);
+  while (ver <= 6 && 4 + 8 + data.length*8 > cap(ver)*8) ver++;
+  if (ver > 6) throw new Error("QR: text too long");
+  const [ecLen, groups] = V[ver], nData = cap(ver);
+  // bits
+  const bits = [];
+  const put = (v, n) => { for (let i = n-1; i >= 0; i--) bits.push((v >>> i) & 1); };
+  put(4, 4); put(data.length, 8); data.forEach(b => put(b, 8));
+  put(0, Math.min(4, nData*8 - bits.length));
+  while (bits.length % 8) bits.push(0);
+  const cw = [];
+  for (let i = 0; i < bits.length; i += 8) cw.push(bits.slice(i, i+8).reduce((a,b) => a*2 + b, 0));
+  for (let p = 0xEC; cw.length < nData; p ^= 0xEC ^ 0x11) cw.push(p);
+  // Reed-Solomon over GF(256), polynomial 0x11D
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+  const div = new Array(ecLen).fill(0); div[ecLen-1] = 1;
+  for (let i = 0, root = 1; i < ecLen; i++, root = mul(root, 2))
+    for (let j = 0; j < ecLen; j++) { div[j] = mul(div[j], root); if (j+1 < ecLen) div[j] ^= div[j+1]; }
+  const rs = (blk) => { const r = new Array(ecLen).fill(0);
+    for (const b of blk) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => r[i] ^= mul(c, f)); } return r; };
+  const blocks = [], ecs = [];
+  let off = 0;
+  for (const [n, d] of groups) for (let i = 0; i < n; i++) { const b = cw.slice(off, off + d); off += d; blocks.push(b); ecs.push(rs(b)); }
+  const out = [];
+  for (let i = 0; i < Math.max(...blocks.map(b => b.length)); i++) blocks.forEach(b => { if (i < b.length) out.push(b[i]); });
+  for (let i = 0; i < ecLen; i++) ecs.forEach(e => out.push(e[i]));
+  // matrix: m[y][x]; fn marks function modules
+  const size = 17 + 4*ver;
+  const m = Array.from({length: size}, () => new Array(size).fill(false));
+  const fn = Array.from({length: size}, () => new Array(size).fill(false));
+  const set = (x, y, d) => { m[y][x] = d; fn[y][x] = true; };
+  for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy));
+    if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4); } };
+  finder(3, 3); finder(size-4, 3); finder(3, size-4);
+  const al = ALIGN[ver];
+  for (let i = 0; i < al.length; i++) for (let j = 0; j < al.length; j++) {
+    if ((i === 0 && j === 0) || (i === 0 && j === al.length-1) || (i === al.length-1 && j === 0)) continue;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(al[i]+dx, al[j]+dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  }
+  const format = (mask) => {  // EC level M = 0b00
+    const d = (0 << 3) | mask; let r = d;
+    for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+    const b = ((d << 10) | r) ^ 0x5412, bit = (i) => ((b >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
+    set(8, size - 8, true);
+  };
+  format(0);  // reserves the format areas
+  let k = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+      const x = right - j, y = ((right + 1) & 2) === 0 ? size - 1 - vert : vert;
+      if (!fn[y][x] && k < out.length * 8) { m[y][x] = ((out[k >>> 3] >>> (7 - (k & 7))) & 1) === 1; k++; }
+    }
+  }
+  const MASK = [(x,y)=>(x+y)%2===0, (x,y)=>y%2===0, (x,y)=>x%3===0, (x,y)=>(x+y)%3===0,
+    (x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0, (x,y)=>x*y%2+x*y%3===0,
+    (x,y)=>(x*y%2+x*y%3)%2===0, (x,y)=>((x+y)%2+x*y%3)%2===0];
+  const apply = (mask) => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y][x] && MASK[mask](x, y)) m[y][x] = !m[y][x]; };
+  const penalty = () => {
+    let p = 0, dark = 0;
+    const line = (get) => { for (let a = 0; a < size; a++) { let run = 1;
+      for (let b = 1; b <= size; b++) { if (b < size && get(a, b) === get(a, b-1)) run++; else { if (run >= 5) p += run - 2; run = 1; } } } };
+    line((a, b) => m[a][b]); line((a, b) => m[b][a]);
+    for (let y = 0; y < size-1; y++) for (let x = 0; x < size-1; x++) { const c = m[y][x];
+      if (c === m[y][x+1] && c === m[y+1][x] && c === m[y+1][x+1]) p += 3; }
+    const pat = [true,false,true,true,true,false,true,false,false,false,false], rev = pat.slice().reverse();
+    const has = (get, a, b, pt) => pt.every((v, i) => get(a, b+i) === v);
+    for (let a = 0; a < size; a++) for (let b = 0; b + 11 <= size; b++) {
+      if (has((a,b)=>m[a][b], a, b, pat) || has((a,b)=>m[a][b], a, b, rev)) p += 40;
+      if (has((a,b)=>m[b][a], a, b, pat) || has((a,b)=>m[b][a], a, b, rev)) p += 40; }
+    for (const row of m) for (const c of row) if (c) dark++;
+    p += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+    return p;
+  };
+  let best = 0, bestP = Infinity;
+  for (let mask = 0; mask < 8; mask++) { apply(mask); format(mask); const p = penalty(); if (p < bestP) { bestP = p; best = mask; } apply(mask); }
+  apply(best); format(best);
+  return m;
+}
+
+let hkShown = "";
+function homekit(k){
+  const key = JSON.stringify([k.running, k.paired, k.code, k.payload, k.factory_setup, k.auth]);
+  if (key === hkShown) return;
+  hkShown = key;
+  let h = "";
+  if (k.running && k.code && k.payload) {
+    h += `<div class="hk"><canvas id="hkqr" width="150" height="150"></canvas><div class="lbl">` +
+         `<div style="color:var(--dim);font-size:13px">Setup code</div><span class="hkcode">${esc(k.code)}</span>` +
+         `<p>Home app → + → Add Accessory → scan this code.${k.auth === "chip" ? "" : ` Pairing is not certified here: confirm "Add Anyway".`}</p></div></div>`;
+  }
+  h += rows([
+    ["HomeKit", k.running ? "On" : "Off"],
+    ["Paired", !k.running ? "—" : k.paired ? `Yes (${k.paired})` : "No"],
+    ["Pairing", k.auth === "chip" ? "Certified (MFi chip)" : k.auth === "none" ? "Uncertified (no MFi chip)" : "Uncertified"],
+    ["Setup ID", esc(k.setup_id || "—")],
+  ]);
+  $("hk").innerHTML = h;
+  $("hkFoot").textContent = !k.running ? "HomeKit is off (Settings → HomeKit)." :
+    k.paired ? "To add it to another home, remove it from the Home app first." :
+    (!k.code && k.factory_setup ? "The setup code was not found on the device: use the code on the label on the back." : "");
+  if ($("hkqr")) {
+    const m = qrMatrix(k.payload), n = m.length, q = 4, sc = Math.floor(150 / (n + 2*q)), off = Math.floor((150 - sc*n) / 2);
+    const c = $("hkqr").getContext("2d");
+    c.fillStyle = "#fff"; c.fillRect(0, 0, 150, 150); c.fillStyle = "#000";
+    m.forEach((row, y) => row.forEach((d, x) => { if (d) c.fillRect(off + x*sc, off + y*sc, sc, sc); }));
+  }
+}
+
+async function refresh(){
+  let s; try { s = await api("/api/state"); } catch(e){ $("sub").textContent = "offline"; return; }
+  state = s;
+  $("name").textContent = s.name; document.title = s.name;
+  statusBar(s);
+  $("readings").innerHTML = METRICS.map(([k,label]) => { const r = reading(s, k);
+    return `<div class="tile" data-h="${k}"><button class="ib" data-i="${k}" aria-label="About ${label} levels">i</button><div class="n"><span class="dot" style="background:${r.col}"></span>${label}</div>` +
+           `<div class="x">${r.v}<small>${r.unit}</small></div><div class="l" style="color:${r.col}">${esc(r.lvl) || "&nbsp;"}</div></div>`;
+  }).join("");
+  const w = s.wifi, p = s.power, f = s.firmware;
+  const q = w.rssi > -60 ? "Excellent" : w.rssi > -67 ? "Good" : w.rssi > -75 ? "Fair" : "Weak";
+  $("wifi").innerHTML = rows([
+    ["Status", w.connected ? "Connected" : (w.setup_ap ? "Setup mode" : (w.ssid ? "Connecting…" : "Not set up"))],
+    ["Network", w.ssid ? esc(w.ssid) : "—"],
+    ["Signal", w.connected ? `${q} · ${w.rssi} dBm` : "—"],
+    ["IP address", w.connected ? esc(w.ip) : "—"],
+    ["Address", w.connected ? `<a href="http://${esc(w.host)}.local/">${esc(w.host)}.local</a>` : esc(w.host) + ".local"],
+    ...(w.setup_ap ? [["Setup network", `${esc(w.ap_ssid)} → 192.168.4.1`]] : []),
+  ]);
+  const mq = s.mqtt || {};
+  $("mqState").textContent = !mq.on ? "Off" : mq.connected ? "Connected · " + mq.base : "Connecting…";
+  const bt = s.bt || {};
+  const btText = !bt.on ? "Off" : bt.paused ? "Paused on battery" :
+    !bt.clients ? "Waiting for Home Assistant" :
+    (bt.scanning ? `Scanning (${bt.active ? "active" : "passive"})` : "Connected") +
+    ` · ${bt.sent.toLocaleString()} advertisements sent` +
+    (bt.connections ? ` · ${bt.connections} device${bt.connections > 1 ? "s" : ""} connected` : "");
+  $("btState").textContent = btText;
+  $("curNet").textContent = w.connected ? w.ssid : (w.ssid ? w.ssid + " (connecting)" : "Not set up");
+  homekit(s.homekit);
+  weather(s.weather);
+  softwareUpdate(s.firmware);
+  $("devTime").textContent = s.firmware.local_time || "not set yet";
+  if (s.firmware.history_hours !== undefined) $("histHours").textContent = s.firmware.history_hours ? `${s.firmware.history_hours} h` : "none yet";
+  if (sheetRefresh) sheetRefresh();
+  $("device").innerHTML = rows([
+    ["Model", "Qingping Air Monitor Lite (CGDN1)"],
+    ["Firmware", `${esc(f.version)} · ${esc(f.partition)}`],
+    ["ESP-IDF", esc(f.idf)],
+    ["Serial number", esc(f.serial || "—")],
+    ["Uptime", dur(f.uptime_s)],
+    ["Battery", `${p.battery_pct}% · ${(p.battery_mv/1000).toFixed(2)} V${p.usb ? (p.charging ? " · charging" : " · on USB") : ""}`],
+    ["Power mode", esc(p.power_mode || "—")],
+    ["MQTT", !mq.on ? "Off" : mq.connected ? "Connected" : "Not connected"],
+    ["Bluetooth proxy", esc(btText)],
+  ]) + memRow("Internal RAM", f.heap_internal, f.heap_internal_total) +
+    memRow("PSRAM", f.heap_psram, f.heap_psram_total);
+}
+
+// Free / total heap as a bar of the used share (green, orange from 75 %, red from 90 %).
+function memSize(b){ return b >= 1048576 ? (b/1048576).toFixed(2) + " MB" : Math.round(b/1024) + " KB"; }
+function memRow(label, free, total){
+  if (!total) return rows([[label, memSize(free) + " free"]]);
+  const used = Math.min(100, Math.max(0, Math.round((total - free) * 100 / total)));
+  const col = used >= 90 ? "var(--red)" : used >= 75 ? "var(--orange)" : "var(--green)";
+  return `<div class="cell col"><div class="mhead"><span>${label}</span><span>${used}% used</span></div>` +
+    `<div class="mbar"><i style="width:${used}%;background:${col}"></i></div>` +
+    `<small>${memSize(free)} free of ${memSize(total)}</small></div>`;
+}
+
+// ------------------------------------------------------------------ weather
+function wxTemp(c){ return cfg.temp_f ? Math.round(c*9/5+32) + " °F" : c.toFixed(1) + " °C"; }
+function ago(t){ const s = Math.max(0, Date.now()/1000 - t); return s < 90 ? "just now" : s < 5400 ? Math.round(s/60) + " min ago" : Math.round(s/3600) + " h ago"; }
+function weather(x){
+  if (!x) return;
+  $("wxPlace").textContent = x.place || "Not set";
+  $("wxNow").textContent = !x.on ? "Page off" : !x.place ? "Choose a location" :
+    x.ok ? `${x.text} · ${wxTemp(x.temp)}` : (x.error || "Loading…");
+  $("outGrp").hidden = !(x.on && x.ok);
+  if (!(x.on && x.ok)) return;
+  $("outside").innerHTML = rows([
+    ["Conditions", esc(x.text) + (x.day ? "" : " · night")],
+    ["Temperature", wxTemp(x.temp)],
+    ...(x.rh !== undefined ? [["Humidity", x.rh + "%"]] : []),
+    ...(x.wind !== undefined ? [["Wind", x.wind.toFixed(0) + " km/h"]] : []),
+  ]);
+  $("outFoot").textContent = `${x.place} · updated ${ago(x.updated)} · Open-Meteo`;
+}
+function utf8cut(s, n){ const e = new TextEncoder(); while (e.encode(s).length > n) s = s.slice(0, -1); return s; }
+async function wxFind(){
+  const q = $("wxQ").value.trim();
+  if (q.length < 2) { $("wxRes").innerHTML = ""; return; }
+  try {
+    const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name=" + encodeURIComponent(q));
+    const j = await r.json(), list = j.results || [];
+    $("wxRes").innerHTML = list.map((g, i) =>
+      `<div class="cell net" data-i="${i}"><span class="ck">${cfg.weather_place && cfg.weather_place.startsWith(g.name + ",") ? "✓" : ""}</span>` +
+      `<div class="t">${esc(g.name)}<small>${esc([g.admin1, g.country].filter(Boolean).join(", "))}</small></div></div>`).join("") ||
+      `<div class="cell"><div class="t" style="color:var(--dim)">No places found</div></div>`;
+    for (const c of document.querySelectorAll("#wxRes .net")) c.onclick = async () => {
+      const g = list[+c.dataset.i], place = utf8cut([g.name, g.country].filter(Boolean).join(", "), 47);
+      const body = {weather_place: place, weather_lat: +g.latitude.toFixed(4), weather_lon: +g.longitude.toFixed(4)};
+      if (!cfg.weather_on) body.weather_on = true;
+      try {
+        await api("/api/config", {method:"POST", body: JSON.stringify(body)});
+        Object.assign(cfg, body); setControl(document.querySelector('[data-k="weather_on"]'), cfg.weather_on);
+        $("wxRes").innerHTML = ""; $("wxQ").value = ""; toast("Location: " + place);
+        setTimeout(refresh, 4000);
+      } catch(e){ toast(e.message); }
+    };
+  } catch(e){ toast("Place search needs internet access from this browser"); }
+}
+$("wxQ").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); wxFind(); } });
+$("wxQ").addEventListener("input", () => { clearTimeout($("wxQ")._t); $("wxQ")._t = setTimeout(wxFind, 450); });
+
+let taskSort = ["cpu", -1];
+async function refreshTasks(){
+  if (!$("t-status").classList.contains("on")) return;
+  let t; try { t = await api("/api/tasks"); } catch(e){ return; }
+  const [k, dir] = taskSort;
+  t.tasks.sort((a,b) => {
+    const x = a[k] ?? -1, y = b[k] ?? -1;
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir || a.name.localeCompare(b.name);
+  });
+  const h = t.heap, kb = (b) => Math.round(b/1024) + " KB";
+  const busy = t.tasks.filter(x => !/^IDLE/.test(x.name)).reduce((a,x) => a + x.cpu, 0);
+  $("taskSum").textContent = `${t.tasks.length} tasks (${t.tasks.filter(x => x.stack_psram).length} with stacks in PSRAM) · ${busy.toFixed(1)}% busy over ${t.since_boot ? "uptime" : t.window_s + " s"} · ` +
+    `internal RAM ${kb(h.internal_free)} free (lowest ${kb(h.internal_low ?? h.internal_min)}, largest block ${kb(h.internal_largest)}) · ` +
+    `PSRAM ${kb(h.psram_free)} free (lowest ${kb(h.psram_min)})` +
+    (h.psram_phys ? ` · PSRAM chip ${h.psram_phys/1048576} MB (${(h.psram_heap/1048576).toFixed(1)} MB as heap)` : "") +
+    (h.fwd_flash != null ? ` · forwarded to internal workers: ${h.fwd_flash} flash, ${h.fwd_radio} radio calls` : "");
+  $("tasks").innerHTML = t.tasks.map(x => {
+    const sc = x.stack_free < 512 ? "bad" : (x.stack_free < 768 ? "warn" : "");
+    const w = Math.min(50, Math.round(x.cpu * 0.5 * t.cores));
+    return `<tr><td>${esc(x.name)}</td><td>${x.state}</td><td class="n">${x.core ?? "any"}</td><td class="n">${x.prio}</td>` +
+           `<td class="n"><span class="cpubar" style="width:${w}px"></span>${x.cpu.toFixed(1)}%</td>` +
+           `<td class="n ${sc}">${x.stack_free} B</td>` +
+           `<td><span class="mem ${x.stack_psram ? "ps" : "in"}">${x.stack_psram ? "PSRAM" : "Internal"}</span></td></tr>`;
+  }).join("");
+}
+for (const th of document.querySelectorAll("th[data-k]")) th.onclick = () => {
+  const k = th.dataset.k;
+  taskSort = [k, taskSort[0] === k ? -taskSort[1] : (k === "name" || k === "state" ? 1 : -1)];
+  refreshTasks();
+};
+
+// ------------------------------------------------------------------ settings: every control applies at once
+function sliderShow(el){
+  const lo = +el.min, hi = +el.max, v = +el.value;
+  el.style.setProperty("--p", ((v - lo) * 100 / (hi - lo)) + "%");
+  el.parentElement.querySelector(".pct").textContent = Math.max(1, Math.round(v * 100 / +el.dataset.scale)) + "%";
+}
+const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+function setControl(el, v){
+  if (el.type === "checkbox") el.checked = !!v;
+  else if (el.hasAttribute("data-min")) el.value = hhmm(+v || 0);
+  else el.value = v ?? "";
+  if (el.type === "range") sliderShow(el);
+}
+async function loadConfig(){
+  try { cfg = await api("/api/config"); } catch(e){ toast(e.message); return; }
+  for (const el of document.querySelectorAll("[data-k]")) setControl(el, cfg[el.dataset.k]);
+  for (const g of document.querySelectorAll("[data-pick]"))
+    for (const r of g.querySelectorAll("input")) r.checked = Number(r.value) === (cfg[g.dataset.pick] || 0);
+  $("adminPass").placeholder = cfg.has_admin_pass ? "set" : "none";
+  $("mqPass").placeholder = cfg.has_mqtt_pass ? "stored" : "none";
+  try {
+    const st = state || await api("/api/state"), h = st.wifi && st.wifi.host;
+    if (h) { $("host").placeholder = h; $("mqTopic").placeholder = "qingping/" + h; }
+  } catch(e){}
+  tzShow();
+  if (!cfg.tz) setTz(true);  // first visit: take this browser's time zone
+}
+async function apply(key, value, el){
+  if (el && el.hasAttribute("data-restart") && !confirm("This restarts the device. Continue?")) { setControl(el, cfg[key]); return; }
+  try {
+    const r = await api("/api/config", {method:"POST", body: JSON.stringify({[key]: value})});
+    cfg[key] = value;
+    if (r.message !== "saved") toast(r.message);
+    if (key === "temp_f" || key === "pm_std") { LEVELS = null; refresh(); }
+  } catch(e){ toast(e.message); if (el) setControl(el, cfg[key]); }
+}
+for (const el of document.querySelectorAll("[data-k]")) {
+  const k = el.dataset.k;
+  if (el.type === "range") {
+    el.addEventListener("input", () => sliderShow(el));
+    el.addEventListener("change", () => apply(k, Number(el.value), el));
+  } else if (el.type === "checkbox") {
+    el.addEventListener("change", () => apply(k, el.checked, el));
+  } else if (el.type === "number") {
+    el.addEventListener("change", () => { if (el.value === "" || isNaN(+el.value)) { setControl(el, cfg[k]); return; } apply(k, Number(el.value), el); });
+  } else if (el.hasAttribute("data-min")) {
+    el.addEventListener("change", () => { const [h, m] = el.value.split(":").map(Number); if (isNaN(h)) { setControl(el, cfg[k]); return; } apply(k, h * 60 + (m || 0), el); });
+  } else if (el.hasAttribute("data-num")) {
+    el.addEventListener("change", () => apply(k, Number(el.value), el));
+  } else {
+    el.addEventListener("change", () => apply(k, el.value.trim(), el));
+  }
+  if (el.type !== "checkbox" && el.type !== "range") el.addEventListener("keydown", (e) => { if (e.key === "Enter") el.blur(); });
+}
+for (const g of document.querySelectorAll("[data-pick]"))
+  for (const r of g.querySelectorAll("input")) r.onchange = () => apply(g.dataset.pick, Number(r.value));
+
+// Screensaver previews: /saver.bin (tools/gen_saver_previews.py) holds per style u16 frames,
+// u16 ms per frame, u32 n, n bytes of zlib: 1-bit frames, each XORed with the one before.
+async function saverPreviews(){
+  if (!window.DecompressionStream) return;
+  const buf = new Uint8Array(await (await fetch("/saver.bin")).arrayBuffer());
+  const dv = new DataView(buf.buffer), canv = document.querySelectorAll("input[name=saver] + canvas");
+  let off = 0;
+  for (let s = 0; s < canv.length && off + 8 <= buf.length; s++) {
+    const n = dv.getUint16(off, true), ms = dv.getUint16(off + 2, true), len = dv.getUint32(off + 4, true);
+    const z = buf.slice(off + 8, off + 8 + len); off += 8 + len;
+    const d = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
+    const ctx = canv[s].getContext("2d"), img = ctx.createImageData(160, 128), cur = new Uint8Array(2560);
+    let k = 0;
+    const step = () => {
+      if (k === 0) cur.fill(0);
+      for (let i = 0; i < 2560; i++) cur[i] ^= d[k * 2560 + i];
+      for (let p = 0; p < 20480; p++) {
+        const v = (cur[p >> 3] >> (7 - (p & 7))) & 1 ? 235 : 0;
+        img.data[p * 4] = img.data[p * 4 + 1] = img.data[p * 4 + 2] = v; img.data[p * 4 + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      k = (k + 1) % n;
+    };
+    step(); setInterval(step, ms);
+  }
+}
+saverPreviews().catch(() => {});
+$("saverTry").onclick = async () => {
+  try { const r = await api("/api/saver", {method:"POST"}); toast(r.message); } catch(e){ toast(e.message); }
+};
+
+// Wi-Fi: scan, tap a network, enter the password, join
+$("scan").onclick = async () => {
+  $("scan").disabled = true; $("scan").textContent = "Scanning…";
+  try {
+    const list = await api("/api/scan"), seen = new Set(), cur = state && state.wifi.ssid;
+    $("nets").innerHTML = list.filter(n => n.ssid && !seen.has(n.ssid) && seen.add(n.ssid)).map(n =>
+      `<div class="cell net" data-ssid="${esc(n.ssid)}" data-secure="${n.secure ? 1 : 0}"><span class="ck">${n.ssid === cur ? "✓" : ""}</span>` +
+      `<div class="t">${esc(n.ssid)}</div>${n.secure ? `<svg width="11" height="14" viewBox="0 0 11 14"><rect x=".5" y="6" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M2.6 6V4.2a2.9 2.9 0 0 1 5.8 0V6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>` : ""}` +
+      `${wifiIcon(true, n.rssi, 18)}</div>`).join("") ||
+      `<div class="cell"><div class="t" style="color:var(--dim)">No networks found</div></div>`;
+    for (const c of document.querySelectorAll(".net")) c.onclick = () => {
+      $("joinGrp").hidden = false; $("ssid").value = c.dataset.ssid; $("pass").value = "";
+      $("pass").placeholder = c.dataset.secure === "1" ? "required" : "none (open network)";
+      $("pass").focus();
+    };
+    const other = document.createElement("button"); other.className = "cell"; other.textContent = "Other…";
+    other.onclick = () => { $("joinGrp").hidden = false; $("ssid").value = ""; $("ssid").focus(); };
+    $("nets").appendChild(other);
+  } catch(e){ toast(e.message); }
+  $("scan").disabled = false; $("scan").textContent = "Scan Again";
+};
+$("saveWifi").onclick = async () => {
+  const body = { ssid: $("ssid").value.trim() };
+  if (!body.ssid) { toast("enter the network name"); return; }
+  if ($("pass").value) body.pass = $("pass").value;
+  try { const r = await api("/api/config", {method:"POST", body: JSON.stringify(body)}); toast(r.message); $("pass").value=""; $("joinGrp").hidden = true; }
+  catch(e){ toast(e.message); }
+};
+$("setPass").onclick = async () => {
+  const v = $("adminPass").value;
+  if (!confirm(v ? "Set the admin password? The browser then asks for it (user \"admin\")." : "Remove the admin password?")) return;
+  try { const r = await api("/api/config", {method:"POST", body: JSON.stringify({admin_pass: v})}); toast(v ? "password set" : "password removed"); $("adminPass").value = ""; loadConfig(); }
+  catch(e){ toast(e.message); }
+};
+
+$("upload").onclick = () => {
+  const file = $("fw").files[0];
+  if (!file) { toast("choose a .bin file first"); return; }
+  const xhr = new XMLHttpRequest();
+  $("prog").hidden = false; $("prog").value = 0; $("upload").disabled = true;
+  xhr.upload.onprogress = (e) => { if (e.lengthComputable) $("prog").value = e.loaded * 100 / e.total; };
+  xhr.onload = () => {
+    let m; try { m = JSON.parse(xhr.responseText).message; } catch { m = xhr.statusText; }
+    toast(m); $("upload").disabled = false;
+    if (xhr.status === 200) setTimeout(() => location.reload(), 9000);
+  };
+  xhr.onerror = () => { toast("upload failed"); $("upload").disabled = false; };
+  xhr.open("POST", "/api/ota");
+  xhr.setRequestHeader("Content-Type", "application/octet-stream");
+  xhr.send(file);
+};
+
+async function action(path, confirmText){
+  if (confirmText && !confirm(confirmText)) return;
+  try { const r = await api(path, {method:"POST"}); toast(r.message); } catch(e){ toast(e.message); }
+}
+$("reboot").onclick = () => action("/api/reboot", "Restart the device?");
+
+// ------------------------------------------------------------------ software update (GitHub releases)
+let updPoll = null;
+function softwareUpdate(f){
+  const u = f.update || {}, ago = (t) => { const m = Math.round((Date.now() / 1000 - t) / 60);
+    return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  let sub;
+  if (u.installing) sub = u.progress >= 0 ? `Installing ${esc(u.latest)}… ${u.progress}%` : `Downloading ${esc(u.latest)}…`;
+  else if (u.checking) sub = "Checking for update…";
+  else if (u.error) sub = esc(u.error);
+  else if (u.available) sub = `Version ${esc(u.latest)} is available`;
+  else if (u.checked_at > 1735689600) sub = `${esc(f.version)} is up to date · checked ${ago(u.checked_at)}`;
+  else sub = `Version ${esc(f.version)}`;
+  $("updTitle").firstChild.textContent = u.available || u.installing ? `Qingping Air Monitor Lite ${u.latest}` : `Firmware ${f.version}`;
+  $("updSub").innerHTML = sub;
+  $("updNotesCell").hidden = !(u.available || u.installing) || (!u.notes && !u.installing);
+  $("updNotes").textContent = u.notes || "";
+  $("updProg").hidden = !u.installing; $("updProg").value = Math.max(0, u.progress);
+  $("updInstall").hidden = !u.available || u.installing;
+  $("updCheck").disabled = u.checking || u.installing;
+  $("updInstall").disabled = u.checking || u.installing;
+  const busy = u.checking || u.installing;
+  if (busy && !updPoll) updPoll = setInterval(refresh, 1500);
+  if (!busy && updPoll) { clearInterval(updPoll); updPoll = null; }
+}
+$("updCheck").onclick = async () => { try { await api("/api/update/check", {method:"POST"}); setTimeout(refresh, 400); } catch(e){ toast(e.message); } };
+$("updInstall").onclick = async () => {
+  const u = (state && state.firmware.update) || {};
+  if (!confirm(`Install ${u.latest}? The device downloads it, then restarts (about a minute).`)) return;
+  try { await api("/api/update/install", {method:"POST"}); setTimeout(refresh, 400); } catch(e){ toast(e.message); }
+};
+$("histClear").onclick = () => action("/api/history/clear", "Clear the stored history of every reading?");
+
+// ------------------------------------------------------------------ time zone (POSIX TZ from this browser)
+function posixTZ(){
+  const y = new Date().getFullYear(), off = (t) => -new Date(t).getTimezoneOffset();  // minutes east
+  const name = (m) => { const a = Math.abs(m); return "<" + (m < 0 ? "-" : "+") + String(Math.floor(a / 60)).padStart(2, "0") + (a % 60 ? String(a % 60).padStart(2, "0") : "") + ">"; };
+  const num = (m) => { const w = -m, a = Math.abs(w); return (w < 0 ? "-" : "") + Math.floor(a / 60) + (a % 60 ? ":" + String(a % 60).padStart(2, "0") : ""); };
+  const t0 = Date.UTC(y, 0, 1), t1 = Date.UTC(y + 1, 0, 1), tr = [];
+  let prev = off(t0);
+  for (let t = t0; t < t1; t += 1800e3) { const o = off(t); if (o !== prev) { tr.push([t, prev]); prev = o; } }
+  if (!tr.length) return name(prev) + num(prev);
+  const offs = [prev, ...tr.map(x => x[1])], std = Math.min(...offs), dst = Math.max(...offs);
+  const rule = ([t, old]) => {  // the change as the clock before it shows it: month, week (5 = last), weekday / time
+    const L = new Date(t + old * 60e3), mon = L.getUTCMonth() + 1, day = L.getUTCDate();
+    const dim = new Date(Date.UTC(L.getUTCFullYear(), mon, 0)).getUTCDate(), mins = L.getUTCHours() * 60 + L.getUTCMinutes();
+    return `M${mon}.${day + 7 > dim ? 5 : Math.ceil(day / 7)}.${L.getUTCDay()}/${Math.floor(mins / 60)}${mins % 60 ? ":" + String(mins % 60).padStart(2, "0") : ""}`;
+  };
+  const toDst = tr.find(x => x[1] === std), toStd = tr.find(x => x[1] === dst);
+  if (!toDst || !toStd) return name(prev) + num(prev);
+  return name(std) + num(std) + name(dst) + (dst - std === 60 ? "" : num(dst)) + "," + rule(toDst) + "," + rule(toStd);
+}
+const tzName = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } };
+function tzShow(){
+  $("tzCur").textContent = cfg.tz_name || (cfg.tz ? cfg.tz : "UTC (not set)");
+  $("tzSet").textContent = `Use This Browser's Time Zone${tzName() ? " (" + tzName() + ")" : ""}`;
+}
+async function setTz(quiet){
+  const tz = posixTZ();
+  try {
+    await api("/api/config", {method:"POST", body: JSON.stringify({tz, tz_name: tzName()})});
+    cfg.tz = tz; cfg.tz_name = tzName(); tzShow();
+    if (!quiet) toast("Time zone: " + (cfg.tz_name || tz));
+    setTimeout(refresh, 800);
+  } catch(e){ if (!quiet) toast(e.message); }
+}
+$("tzSet").onclick = () => setTz(false);
+
+// ------------------------------------------------------------------ history as CSV (hourly mean / min / max)
+$("histCsv").onclick = async () => {
+  const keys = ["temp", "rh", "co2", "pm25", "pm10", "pm1"];
+  try {
+    const all = await Promise.all(keys.map(k => api("/api/history?m=" + k)));
+    const n = all[0].mean.length, end = all[0].end;
+    const head = ["time"]; for (const k of keys) head.push(k + "_mean", k + "_min", k + "_max");
+    const lines = [head.join(",")];
+    for (let i = 0; i < n; i++) {
+      if (all.every(d => d.mean[i] === null)) continue;
+      const t = new Date((end - (n - i) * 3600) * 1000), row = [t.toISOString()];
+      for (const d of all) for (const a of [d.mean, d.min, d.max]) row.push(a[i] === null ? "" : +(a[i] / d.div).toFixed(1));
+      lines.push(row.join(","));
+    }
+    if (lines.length < 2) { toast("No history yet"); return; }
+    save(new Blob([lines.join("\n") + "\n"], {type: "text/csv"}), `cgdn1-history-${new Date().toISOString().slice(0, 10)}.csv`);
+  } catch(e){ toast(e.message); }
+};
+function save(blob, name){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+// ------------------------------------------------------------------ settings backup / restore
+const NO_BACKUP = /^(has_|ssid$)/;  // the Wi-Fi network stays as it is (its password is not in the file)
+$("cfgSave").onclick = async () => {
+  try {
+    const c = await api("/api/config"), out = {};
+    for (const [k, v] of Object.entries(c)) if (!NO_BACKUP.test(k)) out[k] = v;
+    const body = {device: "CGDN1", firmware: state && state.firmware.version, saved: new Date().toISOString(), settings: out};
+    save(new Blob([JSON.stringify(body, null, 2)], {type: "application/json"}), `cgdn1-settings-${new Date().toISOString().slice(0, 10)}.json`);
+  } catch(e){ toast(e.message); }
+};
+$("cfgLoad").onclick = () => $("cfgFile").click();
+$("cfgFile").onchange = async () => {
+  const f = $("cfgFile").files[0]; $("cfgFile").value = "";
+  if (!f) return;
+  let j; try { j = JSON.parse(await f.text()); } catch { toast("Not a settings file"); return; }
+  const s = j && j.settings;
+  if (!s || typeof s !== "object") { toast("Not a settings file"); return; }
+  const body = {};
+  for (const [k, v] of Object.entries(s)) if (!NO_BACKUP.test(k) && k in cfg) body[k] = v;
+  if (!confirm(`Restore ${Object.keys(body).length} settings from ${f.name}? The device may restart (name, host name or HomeKit changes).`)) return;
+  try { const r = await api("/api/config", {method:"POST", body: JSON.stringify(body)}); toast(r.message); await loadConfig(); refresh(); }
+  catch(e){ toast(e.message); }
+};
+
+// ------------------------------------------------------------------ sheets: history + levels
+let sheetRefresh = null, sheetStack = [];
+const NAMES = {pm25:"PM2.5", pm10:"PM10", co2:"CO₂", temp:"Temperature", rh:"Humidity"};
+const ABOUT = {
+  pm25: "Fine particles smaller than 2.5 µm come from cooking, candles, smoke and outdoor pollution. They reach deep into the lungs, so lower is better.",
+  pm10: "Coarse particles up to 10 µm: dust, pollen and mould spores. They settle quickly; cleaning and filtering bring them down.",
+  co2: "Carbon dioxide builds up when people breathe in a closed room. Above about 1000 ppm many people feel drowsy and find it harder to concentrate: open a window or turn on ventilation.",
+  temp: "How warm a room feels depends on more than the air temperature: humidity, air movement, sunshine, activity and clothing all play a part.",
+  rh: "Very dry air dries out skin, eyes and airways and helps static build up; very humid air feels stuffy and lets mould and dust mites grow.",
+};
+const NOTE = {pm25:"Grading after China Standard GB 3095-2012 (24-hour IAQI).", pm10:"Grading after China Standard GB 3095-2012 (24-hour IAQI).",
+  co2:"1000 ppm is the indoor limit of China Standard GB/T 18883-2022.", temp:"Comfort zone after ASHRAE-55.", rh:"Comfort zone after ASHRAE-55."};
+let LEVELS = null;
+const levels = async () => LEVELS || (LEVELS = await api("/api/levels"));
+const LIGHT = {yellow:1, white:1};
+
+function sheet(title, html, opts = {}){
+  $("shTitle").textContent = title;
+  $("shBody").innerHTML = html;
+  $("shBody").scrollTop = 0;
+  const b = $("shBack");
+  b.innerHTML = sheetStack.length ? "‹ Back" : "";
+  b.onclick = sheetStack.length ? () => { const prev = sheetStack.pop(); prev(); } : null;
+  if (opts.info) { b.innerHTML = '<span class="ib" style="position:static;display:inline-block">i</span>'; b.onclick = opts.info; b.setAttribute("aria-label", "Levels"); }
+  $("sheet").classList.add("on");
+  document.body.style.overflow = "hidden";
+}
+function closeSheet(){ $("sheet").classList.remove("on"); document.body.style.overflow = ""; sheetRefresh = null; sheetStack = []; }
+$("shDone").onclick = closeSheet;
+document.querySelector("#sheet .dim").onclick = closeSheet;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+$("sbair").addEventListener("click", e => {
+  const h = e.target.closest("[data-h]"); if (h) { sheetStack = []; openHistory(h.dataset.h); }
+});
+$("readings").addEventListener("click", e => {
+  const i = e.target.closest("[data-i]"); if (i) { e.stopPropagation(); sheetStack = []; openLevels(i.dataset.i); return; }
+  const h = e.target.closest("[data-h]"); if (h) { sheetStack = []; openHistory(h.dataset.h); }
+});
+
+const toF = (c) => c * 9 / 5 + 32;
+function unitOf(k){ return k === "temp" ? (cfg.temp_f ? "°F" : "°C") : METRICS.find(r => r[0] === k)[2]; }
+function fmt(k, v){ if (v === null || v === undefined) return "—"; if (k === "temp") { if (cfg.temp_f) v = toF(v); return v.toFixed(1); } return String(Math.round(v)); }
+function levelOf(k, v){
+  const b = LEVELS && LEVELS[k]; if (!b || v === null) return null;
+  return b.find(x => (x.from === null || v >= x.from - 0.05) && (x.to === null || v <= x.to + 0.05)) || b[b.length - 1];
+}
+const colOf = (k, v) => { const l = levelOf(k, v); return l ? COLOURS[l.colour] : "var(--dim2)"; };
+function range(k, b){
+  const f = (x) => fmt(k, x);
+  if (b.from === null) return k === "co2" ? `up to ${f(b.to)}` : `below ${f(k === "temp" ? b.to + 0.1 : b.to + 1)}`;
+  if (b.to === null || (k === "rh" && b.to >= 100)) return `${f(b.from)} and above`;
+  return `${f(b.from)} – ${f(b.to)}`;
+}
+
+// ASHRAE-55 comfort area on a temperature / humidity plot, with the current reading.
+function comfortSvg(t, h){
+  const W = 640, H = 330, x0 = 56, x1 = 620, y0 = 18, y1 = 286;
+  const cx = (c) => x0 + (c - 16) * (x1 - x0) / 14, cy = (r) => y1 - r * (y1 - y0) / 100;
+  const poly = [[20,85],[23.6,63],[26.4,63],[26.4,23],[20,32]].map(([a,b]) => `${cx(a).toFixed(1)},${cy(b).toFixed(1)}`).join(" ");
+  let s = `<svg viewBox="0 0 ${W} ${H}" font-size="17" fill="currentColor">`;
+  for (const r of [20,40,60,80]) s += `<line x1="${x0}" x2="${x1}" y1="${cy(r)}" y2="${cy(r)}" stroke="var(--sep)"/><text x="${x0-10}" y="${cy(r)+6}" text-anchor="end" opacity=".55">${r}</text>`;
+  for (const c of [18,20,22,24,26,28]) s += `<line x1="${cx(c)}" x2="${cx(c)}" y1="${y0}" y2="${y1}" stroke="var(--sep)"/><text x="${cx(c)}" y="${y1+24}" text-anchor="middle" opacity=".55">${cfg.temp_f ? Math.round(toF(c)) : c}</text>`;
+  s += `<polygon points="${poly}" fill="rgba(52,199,89,.22)" stroke="#34c759" stroke-width="3" stroke-linejoin="round"/>`;
+  s += `<text x="${x0}" y="12" opacity=".55">RH %</text><text x="${x1}" y="${H-2}" text-anchor="end" opacity=".55">${cfg.temp_f ? "°F" : "°C"}</text>`;
+  if (t !== null && h !== null) {
+    const px = cx(Math.max(16, Math.min(30, t))), py = cy(Math.max(0, Math.min(100, h)));
+    s += `<circle cx="${px}" cy="${py}" r="15" fill="#0a84ff" opacity=".25"><animate attributeName="r" values="11;17;11" dur="2.4s" repeatCount="indefinite"/></circle><circle cx="${px}" cy="${py}" r="8" fill="#0a84ff"/>`;
+  }
+  return s + "</svg>";
+}
+
+async function openLevels(k, fromHistory){
+  await levels();
+  if (fromHistory) sheetStack.push(() => openHistory(k));
+  const draw = () => {
+    const r = state && state.readings[k], v = r ? r.value : null, l = levelOf(k, v);
+    const bands = LEVELS[k].map((b, i) => `<div class="band${LIGHT[b.colour] ? " lt" : ""}${l === b ? " cur" : ""}" style="background:${COLOURS[b.colour]};animation-delay:${60 + i * 45}ms"><span>${esc(b.word)}</span><span class="r">${range(k, b)}</span></div>`).join("");
+    const t = state ? state.readings.temp.value : null, h = state ? state.readings.rh.value : null;
+    return (k === "temp" || k === "rh" ? `<div class="comfort">${comfortSvg(t, h)}</div>` : "") +
+      `<div class="lnow"><div class="v" style="color:${colOf(k, v)}">${fmt(k, v)}</div><div class="u">${unitOf(k)}</div><div class="w" style="color:${colOf(k, v)}">${l ? esc(l.word) : "&nbsp;"}</div></div>` +
+      `<div class="bands">${bands}</div><div class="lnote">${NOTE[k]} The colours are the ones the status light shows.</div><div class="ltext">${ABOUT[k]}</div>`;
+  };
+  sheet(NAMES[k] + " Levels", draw(), {});
+  sheetRefresh = () => { const cur = $("shBody").querySelector(".lnow"); if (cur) { const tmp = document.createElement("div"); tmp.innerHTML = draw(); cur.replaceWith(tmp.querySelector(".lnow")); const c = $("shBody").querySelector(".comfort"); const nc = tmp.querySelector(".comfort"); if (c && nc) c.replaceWith(nc); } };
+}
+
+// History: 24 hourly averages, or 30 daily low-high ranges, as rounded bars in the level colour.
+async function openHistory(k){
+  await levels();
+  let daily = false, data = null, sel = -1, pts = [];
+  sheet(NAMES[k] + " History", `<div class="hhead"><div class="hbig" id="hBig">—</div><div class="hside"><span id="hWhen"></span><span>${unitOf(k)}</span></div></div>` +
+    `<div class="chart" id="hChart"><div class="in" id="hIn"></div></div>` +
+    `<div class="seg" id="hSeg"><div class="knob"></div><button data-d="0">24 Hours</button><button data-d="1">30 Days</button></div>` +
+    `<div class="group hstats"><div class="list" id="hStats"></div></div>`, {info: () => openLevels(k, true)});
+  $("hSeg").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset.d === "1"; if (d !== daily) { daily = d; $("hSeg").classList.toggle("r", daily); render(true); } };
+
+  function points(){
+    const div = data.div, n = data.mean.length, end = data.end, out = [];
+    const val = (a, i) => a[i] === null ? null : a[i] / div;
+    if (!daily) {
+      for (let i = n - 24; i < n; i++) {
+        const t = new Date((end - (n - i) * 3600) * 1000);
+        out.push({t, v: val(data.mean, i), lo: val(data.min, i), hi: val(data.max, i), label: t.getHours() % 3 === 0 ? `${t.getHours()}:00` : "",
+                  when: t.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})});
+      }
+    } else {
+      const days = new Map();
+      for (let i = 0; i < n; i++) {
+        if (data.mean[i] === null) continue;
+        const t = new Date((end - (n - i) * 3600) * 1000), key = t.toDateString();
+        const d = days.get(key) || {lo: Infinity, hi: -Infinity, s: 0, c: 0};
+        d.lo = Math.min(d.lo, val(data.min, i)); d.hi = Math.max(d.hi, val(data.max, i)); d.s += val(data.mean, i); d.c++;
+        days.set(key, d);
+      }
+      const today = new Date(data.now * 1000); today.setHours(12, 0, 0, 0);
+      for (let j = 29; j >= 0; j--) {
+        const t = new Date(today); t.setDate(t.getDate() - j);
+        const d = days.get(t.toDateString());
+        out.push({t, v: d ? d.hi : null, lo: d ? d.lo : null, hi: d ? d.hi : null, mean: d ? d.s / d.c : null,
+                  label: j % 7 === 0 ? `${t.getMonth() + 1}/${t.getDate()}` : "", when: t.toLocaleDateString([], {month: "short", day: "numeric"})});
+      }
+    }
+    return out;
+  }
+  function scale(){
+    let mn = Infinity, mx = -Infinity;
+    for (const p of pts) if (p.v !== null) { mn = Math.min(mn, daily ? p.lo : p.v); mx = Math.max(mx, p.v); }
+    if (mx < mn) { mn = 0; mx = 1; }
+    switch (k) {
+      case "temp": return [Math.floor(mn) - 4, Math.ceil(mx) + 1];
+      case "rh": return [0, 100];
+      case "co2": return [300, Math.max(1200, mx * 1.15)];
+      default: return [0, Math.max(20, mx * 1.25)];
+    }
+  }
+  function header(){
+    const p = pts[sel];
+    const big = $("hBig");
+    if (!p || p.v === null) { big.textContent = "—"; big.style.color = "var(--dim2)"; }
+    else { big.textContent = daily ? `${fmt(k, p.lo)}–${fmt(k, p.hi)}` : fmt(k, p.v); big.style.color = colOf(k, p.v); }
+    $("hWhen").textContent = p ? p.when : "";
+    const ok = pts.filter(p => p.v !== null);
+    const avg = ok.length ? ok.reduce((a, p) => a + (daily ? p.mean : p.v), 0) / ok.length : null;
+    const lo = ok.length ? Math.min(...ok.map(p => p.lo)) : null, hi = ok.length ? Math.max(...ok.map(p => p.hi)) : null;
+    $("hStats").innerHTML = rows([["Average", avg === null ? "—" : fmt(k, avg) + " " + unitOf(k)], ["Lowest", lo === null ? "—" : fmt(k, lo) + " " + unitOf(k)],
+                                  ["Highest", hi === null ? "—" : fmt(k, hi) + " " + unitOf(k)]]);
+  }
+  function select(i){
+    const tr = $("hIn").querySelectorAll(".trk"), fl = $("hIn").querySelectorAll(".fl");
+    if (sel >= 0) { tr[sel].classList.remove("sel"); const f = $("hIn").querySelector(`.fl[data-i="${sel}"]`); if (f) { f.classList.remove("sel"); f.style.opacity = .55; } }
+    sel = i; tr[i].classList.add("sel");
+    const f = $("hIn").querySelector(`.fl[data-i="${i}"]`); if (f) { f.classList.add("sel"); f.style.opacity = 1; }
+    header();
+  }
+  function render(anim){
+    pts = points();
+    const [lo, hi] = scale(), n = pts.length, pitch = 26, W = Math.max($("hChart").clientWidth, n * pitch + 24);
+    const norm = (v) => Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+    let h = "";
+    pts.forEach((p, i) => {
+      const x = W - 12 - (n - i) * pitch + (pitch - 14) / 2;
+      h += `<div class="trk" style="left:${x}px"></div>`;
+      if (p.v !== null) {
+        const f1 = norm(p.v), f0 = daily ? norm(p.lo) : 0, hh = Math.max(14, (f1 - f0) * 180);
+        h += `<div class="fl" data-i="${i}" style="left:${x}px;top:${202 - f0 * 180 - hh}px;height:${hh}px;background:${colOf(k, p.v)};opacity:.55"></div>`;
+      }
+      if (p.label) h += `<div class="blab" style="left:${x + 7}px">${p.label}</div>`;
+      h += `<div class="hit" data-i="${i}" style="left:${x - 6}px"></div>`;
+    });
+    const inn = $("hIn"); inn.style.width = W + "px"; inn.innerHTML = h;
+    inn.onclick = (e) => { const t = e.target.closest(".hit"); if (t) select(+t.dataset.i); };
+    let last = n - 1; while (last > 0 && pts[last].v === null) last--;
+    sel = -1; select(last);
+    $("hChart").scrollLeft = W;
+    if (anim) inn.querySelectorAll(".fl").forEach(f => f.animate([{transform: "scaleY(0)"}, {transform: "none"}], {duration: 450, easing: "cubic-bezier(.32,.72,0,1)", delay: 120}));
+  }
+  async function load(anim){
+    try { data = await api("/api/history?m=" + k); } catch(e){ toast(e.message); return; }
+    if (!$("hIn")) return;
+    const keep = sel, wasLast = sel === pts.length - 1 || sel < 0;
+    render(anim);
+    if (!anim && !wasLast && keep >= 0 && keep < pts.length) select(keep);
+  }
+  await load(true);
+  let tick = 0;
+  sheetRefresh = () => { if (++tick % 12 === 0) load(false); };  // every minute while open
+}
+$("hkReset").onclick = () => action("/api/homekit/reset", "Remove all HomeKit pairings? The accessory disappears from the Home app.");
+$("cal").onclick = () => action("/api/co2/calibrate?ppm=420", "Is the monitor in fresh outdoor air (about 420 ppm) and has it run there for 3 minutes?");
+
+showTab();
+loadConfig().then(refresh);
+setInterval(() => { refresh(); refreshTasks(); }, 5000);
+</script>
+</body>
+</html>

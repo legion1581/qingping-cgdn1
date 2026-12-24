@@ -1,0 +1,16 @@
+# Library buffers moved to PSRAM (SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY). Each is only used
+# by ordinary task code, never with the cache off or from an interrupt.
+[mapping:cgdn1_extram_mdns]
+archive: libespressif__mdns.a
+entries:
+    mdns_send (extram_bss)
+
+[mapping:cgdn1_extram_lwip_dns]
+archive: liblwip.a
+entries:
+    dns (extram_bss)
+
+[mapping:cgdn1_extram_hap_io]
+archive: libesp_hap_core.a
+entries:
+    esp_hap_network_io (extram_bss)

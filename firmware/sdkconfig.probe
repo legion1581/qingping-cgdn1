@@ -1,0 +1,8 @@
+# Trial build (PROBE=real|sim tools/dev.sh fw, on top of sdkconfig.defaults and .release): the
+# full firmware with the way back to stock set first (main/probe.c).
+CONFIG_CGDN1_PROBE=y
+# PSRAM is started by probe_psram() once the log stream is up, not during IDF start-up, so a
+# PSRAM problem can't stop the unit before our code has pointed the next boot back at stock.
+# Start-up up to app_main is then like the flash reader's, which ran on the real unit.
+CONFIG_SPIRAM_BOOT_HW_INIT=n
+CONFIG_SPIRAM_BOOT_INIT=n

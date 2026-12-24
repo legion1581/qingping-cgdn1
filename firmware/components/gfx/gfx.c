@@ -1,0 +1,104 @@
+#include "gfx.h"
+
+#include <string.h>
+
+static uint8_t *s_fb;
+
+void gfx_bind(uint8_t *fb) {
+  s_fb = fb;
+}
+
+uint8_t *gfx_buffer(void) {
+  return s_fb;
+}
+
+void gfx_clear(void) {
+  memset(s_fb, 0, GFX_BYTES);
+}
+
+static inline uint8_t get_px(int x, int y) {
+  uint8_t b = s_fb[y * GFX_STRIDE + x / 2];
+  return (x & 1) ? (b >> 4) : (b & 0x0F);
+}
+
+void gfx_pixel(int x, int y, uint8_t level) {
+  if (x < 0 || x >= GFX_W || y < 0 || y >= GFX_H) {
+    return;
+  }
+  uint8_t *b = &s_fb[y * GFX_STRIDE + x / 2];
+  int shift = (x & 1) * 4;
+  *b = (uint8_t)((*b & ~(0x0F << shift)) | ((level & 0x0F) << shift));
+}
+
+void gfx_fill(int x, int y, int w, int h, uint8_t level) {
+  for (int j = y; j < y + h; j++) {
+    for (int i = x; i < x + w; i++) {
+      gfx_pixel(i, j, level);
+    }
+  }
+}
+
+void gfx_hline(int x, int y, int w, uint8_t level) {
+  gfx_fill(x, y, w, 1, level);
+}
+
+void gfx_frame(int x, int y, int w, int h, uint8_t level) {
+  gfx_fill(x, y, w, 1, level);
+  gfx_fill(x, y + h - 1, w, 1, level);
+  gfx_fill(x, y, 1, h, level);
+  gfx_fill(x + w - 1, y, 1, h, level);
+}
+
+static const gfx_glyph_t *glyph(const gfx_font_t *f, char c) {
+  unsigned char u = (unsigned char)c;
+  if (u < f->first || u > f->last) {
+    return NULL;
+  }
+  return &f->glyphs[u - f->first];
+}
+
+int gfx_text_width(const gfx_font_t *f, const char *s) {
+  int w = 0;
+  for (; *s; s++) {
+    const gfx_glyph_t *g = glyph(f, *s);
+    if (g) {
+      w += g->adv;
+    }
+  }
+  return w;
+}
+
+int gfx_text(const gfx_font_t *f, int x, int y, const char *s, uint8_t level, gfx_align_t align) {
+  int w = gfx_text_width(f, s);
+  if (align == GFX_CENTER) {
+    x -= w / 2;
+  } else if (align == GFX_RIGHT) {
+    x -= w;
+  }
+  for (; *s; s++) {
+    const gfx_glyph_t *g = glyph(f, *s);
+    if (!g) {
+      continue;
+    }
+    const uint8_t *bm = f->bitmap + g->off;
+    int stride = (g->w + 1) / 2;
+    for (int gy = 0; gy < g->h; gy++) {
+      for (int gx = 0; gx < g->w; gx++) {
+        uint8_t cov = (bm[gy * stride + gx / 2] >> ((gx & 1) * 4)) & 0x0F;
+        if (!cov) {
+          continue;
+        }
+        int px = x + g->x + gx, py = y + g->y + gy;
+        if (px < 0 || px >= GFX_W || py < 0 || py >= GFX_H) {
+          continue;
+        }
+        uint8_t v = (uint8_t)((cov * level + 7) / 15);
+        if (v > get_px(px, py)) {
+          gfx_pixel(px, py, v);
+        }
+      }
+    }
+    x += g->adv;
+  }
+  return w;
+}

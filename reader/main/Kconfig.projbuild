@@ -1,0 +1,41 @@
+menu "CGDN1 flash reader"
+
+config CGDN1_READER_WIFI_SSID
+    string "Wi-Fi SSID"
+    default "CGDN1-Sim"
+    help
+        Network the reader joins. The simulator's emulated open AP is CGDN1-Sim.
+        For a real unit, set this (and the password) to your own network.
+
+config CGDN1_READER_WIFI_PASSWORD
+    string "Wi-Fi password"
+    default ""
+    help
+        Empty for an open network (the simulator's AP). Otherwise WPA2.
+
+config CGDN1_READER_HOST
+    string "Dump receiver host (IPv4)"
+    default "10.0.2.2"
+    help
+        Where the reader sends the flash image. 10.0.2.2 is the host under QEMU user
+        networking. For a real unit, set it to your PC's LAN IP.
+
+config CGDN1_READER_PORT
+    int "Dump receiver TCP port"
+    default 8071
+
+config CGDN1_READER_GIVE_UP_S
+    int "Return to stock after (s) without a confirmed dump"
+    default 900
+    help
+        If no dump has been confirmed by the receiver this long after boot (wrong Wi-Fi, PC
+        not listening), the reader boots the stock slot again, so the unit is never stuck.
+
+config CGDN1_READER_FLASH_SIZE
+    hex "Flash size to read (bytes)"
+    default 0x400000
+    help
+        The whole SPI flash: bootloader, both app slots, nvs, factory_nvs, nvs_keys,
+        minvs and the factory record. 4 MB on this product.
+
+endmenu

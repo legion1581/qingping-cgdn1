@@ -1,0 +1,6 @@
+## Managed components (IDF component manager; tools/dev.sh fw resolves them into the cache).
+## esp-homekit-sdk's own components (from tools/dev.sh, pinned) pull json_parser,
+## json_generator and libsodium the same way.
+dependencies:
+  idf: ">=5.5"
+  espressif/mdns: "^1.8"

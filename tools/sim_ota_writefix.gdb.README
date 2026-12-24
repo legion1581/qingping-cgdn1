@@ -1,0 +1,31 @@
+NOTE (corrected 2026-12-17): this script is NOT the intended path and is NOT needed on a real
+device. Unmodified stock completes the type-23 OTA by itself from a fresh, bound boot: the broker
+config persists in the `test` partition store (survives the reboot), and on a fresh boot the OTA
+buffer is in internal RAM so arch_flash_write accepts it. See HANDOVER.md "The OTA completes on
+unmodified stock". Keep this script only as a fragmentation fallback — to force an OTA out of a
+stale/long-running sim state without restarting.
+
+sim_ota_writefix.gdb — run INSTEAD of sim_airmx_seed.gdb when you also want stock's type-23 OTA
+to get past its flash write in the simulator.
+
+It does everything sim_airmx_seed.gdb does (seed the airmx broker config so stock connects to
+tools/sim_mqtt_ota.py and takes the type-23), plus it neutralises stock's OTA flash-write check:
+
+  qp_ota_write_flash -> arch_flash_write (0x40164278) rejects any write whose SOURCE buffer is at
+  or below 0x3fefffff with "[W] arch_flash: data from DROM." In the simulator stock's OTA download
+  buffer sits in PSRAM (0x3f9xxxxx), which this check rejects. The breakpoint at 0x401642df fires
+  only when the source is in that rejected range (`if $a3 <= 0x3fefffff`) and forces the compare
+  register so the write proceeds; normal internal-RAM writes (NVS etc.) are untouched.
+
+It also skips the post-BLE-provisioning reboot timer at 0x400d59a9. That keeps the RAM-only
+private-access state alive long enough for the separate APP_MQTT gateway to start and accept
+type-23. Without this, stock reboots and loses the broker config and provisioning state.
+
+Verified end to end: BLE provision -> APP_MQTT subscribe -> type-23 -> HTTP download -> OTA at
+100% -> reboot into cgdn1_reader -> 4 MB dump with matching device/host CRC-32. The log line
+"qp_ota_write_flash:510,0" is a 510-byte chunk and ESP_OK (0), not a zero-byte write.
+
+For a full live run, use a stock image with valid factory_nvs, attach this script at boot, enter
+pairing with an 8-9 s left touch, run sim_ble_provision.py, and serve sim_mqtt_ota.py with
+--push-after 12. Keep this script attached through the OTA and reader dump. Start each attempt
+from a clean flash image; APP_MQTT startup is timing-sensitive and may require a power cycle.

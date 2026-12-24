@@ -1,0 +1,6 @@
+# Release build (RELEASE=1 tools/dev.sh fw): no development network, so a freshly converted unit
+# starts the Wi-Fi setup access point at once.
+CONFIG_CGDN1_WIFI_SSID=""
+CONFIG_CGDN1_WIFI_PASSWORD=""
+# A real unit has the real Bluetooth controller (the paravirtual one is the simulator's).
+CONFIG_CGDN1_BT_PVHCI=n

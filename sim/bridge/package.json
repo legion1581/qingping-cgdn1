@@ -1,0 +1,9 @@
+{
+  "name": "cgdn1-sim-bridge",
+  "private": true,
+  "type": "module",
+  "description": "Connects QEMU running the CGDN1 firmware to the browser page",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

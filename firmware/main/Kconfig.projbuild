@@ -1,0 +1,76 @@
+menu "CGDN1"
+
+config CGDN1_WIFI_SSID
+    string "Wi-Fi network (empty: Wi-Fi off)"
+    default ""
+    help
+        Development setting until provisioning exists. The simulator's emulated access
+        point is an open network called CGDN1-Sim.
+
+config CGDN1_WIFI_PASSWORD
+    string "Wi-Fi password (empty: open network)"
+    default ""
+
+config CGDN1_NET_PROBE_HOST
+    string "Host to fetch / from once connected (empty: no probe)"
+    default "10.0.2.2"
+    help
+        In the simulator 10.0.2.2 is the host computer (QEMU user networking), where the
+        bridge serves the simulator page on port 8080.
+
+config CGDN1_NET_PROBE_PORT
+    int "Probe port"
+    default 8080
+
+config CGDN1_PROBE
+    bool "Trial build: run once, stream the log to a PC, then boot the other slot again"
+    default n
+    help
+        See main/probe.c. Built by `PROBE=real|sim tools/dev.sh fw`, with sdkconfig.probe
+        (PSRAM started late) and the network settings below.
+
+config CGDN1_PROBE_HOST
+    string "Trial build: PC that receives the log (IPv4)"
+    depends on CGDN1_PROBE
+    default "10.0.2.2"
+
+config CGDN1_PROBE_PORT
+    int "Trial build: log receiver TCP port (tools/probe_log.py)"
+    depends on CGDN1_PROBE
+    default 8073
+
+config CGDN1_PROBE_RUN_S
+    int "Trial build: restart into the other slot after (s)"
+    depends on CGDN1_PROBE
+    default 600
+
+config CGDN1_TEST_HANG_S
+    int "Trial build test only: freeze the UI task this many seconds after boot (0 = never)"
+    depends on CGDN1_PROBE
+    default 0
+    help
+        For testing the trial build's hardware watchdog: the unit must reset about 90 s
+        later and boot the other slot.
+
+config CGDN1_BT_PVHCI
+    bool "Simulator only: Bluetooth through QEMU's paravirtual HCI device"
+    default n
+    help
+        Replaces the ESP32 Bluetooth controller with the simulator's cgdn1.pvhci device
+        (components/btproxy/pvhci_sim.c). Never in a build for a real unit.
+
+config CGDN1_UPDATE_REPO
+    string "GitHub repository the device takes firmware updates from"
+    default "legion1581/qingping-cgdn1"
+    help
+        The device checks this repository's latest release (once a day, or on request) and
+        offers its cgdn1-VERSION.bin asset as an update. The repository must be public.
+
+config CGDN1_TEST_CRASH_S
+    int "Test only: crash this many seconds after boot (0 = never)"
+    default 0
+    help
+        For testing the boot guard: a build with this set crashes on purpose, so after
+        three crash restarts the guard must boot the other slot.
+
+endmenu

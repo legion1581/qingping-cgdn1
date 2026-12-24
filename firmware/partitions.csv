@@ -1,0 +1,13 @@
+# The stock CGDN1 4.8.5 partition table, entry for entry (read from a stock dump).
+# It must stay identical: on a converted unit the stock bootloader and partition table
+# remain in flash, and the stock firmware may still sit in the other OTA slot.
+# Name,      Type, SubType,  Offset,   Size
+nvs,         data, nvs,      0x9000,   0x4000
+otadata,     data, ota,      0xd000,   0x2000
+phy_init,    data, phy,      0xf000,   0x1000
+miio_fw1,    app,  ota_0,    0x10000,  0x1E0000
+miio_fw2,    app,  ota_1,    0x1F0000, 0x1E0000
+test,        app,  test,     0x3D0000, 0x23000
+factory_nvs, data, nvs,      0x3F3000, 0x4000
+nvs_keys,    data, nvs_keys, 0x3F7000, 0x1000
+minvs,       data, 0xfe,     0x3F8000, 0x4000

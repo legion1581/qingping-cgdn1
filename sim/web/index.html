@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CGDN1 simulator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>CGDN1 simulator</h1>
+  <span class="sub">the real firmware image, running in QEMU with the board modelled</span>
+  <span id="conn" class="chip">connecting…</span>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="strip-wrap">
+      <div class="strip" id="strip" title="Touch strip (top edge of the device): drag to swipe, click an end or the middle to tap, hold to long-press">
+        <div class="strip-finger" id="finger"></div>
+      </div>
+      <div class="strip-label"><span>left end (high position)</span><span>touch strip, top edge</span><span>right end (low position)</span></div>
+    </div>
+    <div class="device" id="device">
+      <div class="glass">
+        <div class="led" id="led" title="Status LED (light bar behind the glass)"></div>
+        <canvas id="screen" width="160" height="128"></canvas>
+        <div class="off-label" id="offLabel">powered off</div>
+      </div>
+    </div>
+    <div class="device-controls">
+      <button id="btnBack" class="back">Back button<small>click: screen on/off · hold 2 s: power off</small></button>
+      <div class="keys">Keyboard: ← → swipe · space = back button · hold L = hold the left end (stock: 7 s = network reset)</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="card">
+      <h2>Power</h2>
+      <div class="row">
+        <label for="firmware">Firmware</label>
+        <select id="firmware"></select>
+      </div>
+      <div class="row">
+        <span>State</span><span id="power" class="chip">–</span>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="usb" checked> USB power</label>
+        <label><input type="checkbox" id="charging"> Charging</label>
+      </div>
+      <div class="row buttons">
+        <button id="btnReset">Reset (EN)</button>
+        <button id="btnPower">Power off</button>
+        <button id="btnRestore" title="Put this image's flash back to how it was built (settings, NVS, OTA slots)">Restore flash</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Room <small>what the sensors are exposed to</small></h2>
+      <div id="env"></div>
+    </div>
+
+    <div class="card">
+      <h2>Pins <small>pad levels from the GPIO model</small></h2>
+      <div id="pins" class="pins"></div>
+    </div>
+
+    <div class="card grow">
+      <h2>Serial console
+        <span class="filters">
+          <label class="u0"><input type="checkbox" data-src="u0" checked> UART0</label>
+          <label class="u1"><input type="checkbox" data-src="u1" checked> UART1</label>
+          <label class="sim"><input type="checkbox" data-src="sim" checked> simulator</label>
+        </span>
+        <button id="btnClear" class="mini">clear</button></h2>
+      <div class="legend">UART0: our firmware's log · UART1: the stock firmware's log · simulator: bridge and QEMU messages</div>
+      <pre id="uart"></pre>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

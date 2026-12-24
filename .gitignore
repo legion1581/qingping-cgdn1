@@ -1,0 +1,12 @@
+build/
+node_modules/
+sdkconfig
+sdkconfig.old
+*.bin
+!sim/**/*.bin
+__pycache__/
+managed_components/
+
+# Per-unit flash backups: the unit's keys, HomeKit setup and Wi-Fi. Never commit.
+backups/
+!firmware/components/web/www/saver_previews.bin
