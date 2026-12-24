@@ -226,46 +226,89 @@ static int wifi_icon(void) {
   return 0;
 }
 
+// Shortens s with ".." until it fits maxw pixels in f.
+static void fit_text(const gfx_font_t *f, char *s, int maxw) {
+  size_t n = strlen(s);
+  if (gfx_text_width(f, s) <= maxw) return;
+  while (n > 2) {
+    s[--n] = 0;
+    char t[64];
+    snprintf(t, sizeof(t), "%s..", s);
+    if (gfx_text_width(f, t) <= maxw) {
+      strlcpy(s + n, "..", 3);
+      return;
+    }
+  }
+}
+
+// One section header: a small dim label on the left, a status word on the right.
+static void info_header(int y, const char *label, const char *status) {
+  gfx_text(&font_small, 3, y, label, 9, GFX_LEFT);
+  char s[40];
+  strlcpy(s, status, sizeof(s));
+  fit_text(&font_small, s, GFX_W - 6 - gfx_text_width(&font_small, label) - 8);
+  gfx_text(&font_small, GFX_W - 2, y, s, 15, GFX_RIGHT);
+}
+
+// A centred value line: medium if it fits, small otherwise.
+static void info_value(int y, const char *s, int level) {
+  bool med = gfx_text_width(&font_medium, s) <= GFX_W - 4;
+  gfx_text(med ? &font_medium : &font_small, GFX_W / 2, med ? y : y + 2, s, level, GFX_CENTER);
+}
+
+// The info screen (long press in the middle of the strip): name, then a Wi-Fi and a HomeKit
+// section, then firmware and uptime. Pixel fonts only, so it stays clean on the 1-bit panel.
 static void draw_info(void) {
-  char line[48];
+  char line[64];
   net_status_t n;
   net_status(&n);
   hk_status_t h;
   hk_status(&h);
-  int y = 2;
-  const char *name = settings()->name;
-  gfx_text(gfx_text_width(&font_medium, name) <= GFX_W - 4 ? &font_medium : &font_small, GFX_W / 2, y, name, 15,
-           GFX_CENTER);
-  y += 20;
+
+  strlcpy(line, settings()->name, sizeof(line));
+  fit_text(&font_small, line, GFX_W - 4);
+  gfx_text(&font_small, GFX_W / 2, 2, line, 15, GFX_CENTER);
+  gfx_hline(0, 16, GFX_W, 6);
+
+  // Wi-Fi: network on the right, address big, host name under it
   if (n.sta_up) {
-    snprintf(line, sizeof(line), "http://%s", n.ip);
-    gfx_text(&font_small, GFX_W / 2, y, line, 15, GFX_CENTER);
-    y += 13;
+    info_header(19, "WI-FI", n.ssid);
+    info_value(33, n.ip, 15);
     snprintf(line, sizeof(line), "%s.local", n.host);
-    gfx_text(&font_small, GFX_W / 2, y, line, 10, GFX_CENTER);
+    fit_text(&font_small, line, GFX_W - 4);
+    gfx_text(&font_small, GFX_W / 2, 50, line, 10, GFX_CENTER);
+  } else if (n.ap_on) {
+    info_header(19, "WI-FI", "setup");
+    info_value(33, n.ap_ssid, 15);
+    gfx_text(&font_small, GFX_W / 2, 50, "join it to set up Wi-Fi", 10, GFX_CENTER);
   } else {
-    snprintf(line, sizeof(line), "Wi-Fi: %s", n.ssid[0] ? "connecting" : "not set up");
-    gfx_text(&font_small, GFX_W / 2, y, line, 12, GFX_CENTER);
-    y += 13;
-    if (n.ap_on) {
-      snprintf(line, sizeof(line), "Setup: %s", n.ap_ssid);
-      gfx_text(&font_small, GFX_W / 2, y, line, 10, GFX_CENTER);
-    }
+    info_header(19, "WI-FI", n.ssid[0] ? "connecting" : "not set up");
+    gfx_text(&font_small, GFX_W / 2, 36, "hold an end 7 s", 10, GFX_CENTER);
+    gfx_text(&font_small, GFX_W / 2, 50, "to set up Wi-Fi", 10, GFX_CENTER);
   }
-  y += 18;
-  gfx_text(&font_small, GFX_W / 2, y, "HomeKit", 10, GFX_CENTER);
-  y += 13;
-  if (!h.running) {
-    strlcpy(line, "off", sizeof(line));
-  } else if (h.code[0]) {
-    snprintf(line, sizeof(line), "%s%s", h.code, h.paired ? "  (paired)" : "");
+  gfx_hline(0, 66, GFX_W, 6);
+
+  // HomeKit: paired state on the right, the setup code on its own line
+  info_header(69, "HOMEKIT", !h.running ? "off" : (h.paired ? "paired" : "not paired"));
+  if (h.running && h.code[0]) {
+    info_value(83, h.code, 15);
+  } else if (h.running) {
+    gfx_text(&font_small, GFX_W / 2, 86, "code on the label", 10, GFX_CENTER);
+  }
+  gfx_hline(0, 103, GFX_W, 6);
+
+  // footer: firmware left, uptime right
+  snprintf(line, sizeof(line), "FW %s", esp_app_get_description()->version);
+  gfx_text(&font_small, 3, 108, line, 10, GFX_LEFT);
+  int64_t up = esp_timer_get_time() / 60000000;  // minutes
+  if (up >= 1440) {
+    snprintf(line, sizeof(line), "up %dd %dh", (int)(up / 1440), (int)(up % 1440 / 60));
+  } else if (up >= 60) {
+    snprintf(line, sizeof(line), "up %dh %dm", (int)(up / 60), (int)(up % 60));
   } else {
-    snprintf(line, sizeof(line), "%s", h.paired ? "paired" : "code on device label");
+    snprintf(line, sizeof(line), "up %dm", (int)up);
   }
-  gfx_text(&font_medium, GFX_W / 2, y, line, 15, GFX_CENTER);
-  y += 22;
-  snprintf(line, sizeof(line), "Firmware %s", esp_app_get_description()->version);
-  gfx_text(&font_small, GFX_W / 2, y, line, 6, GFX_CENTER);
+  gfx_text(&font_small, GFX_W - 2, 108, line, 10, GFX_RIGHT);
 }
 
 // Stock's update screen, pixel for pixel (captured from stock 4.8.5 on the simulator): an

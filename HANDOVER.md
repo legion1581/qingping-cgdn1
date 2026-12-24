@@ -665,3 +665,10 @@ anti-aliased Inter text came out blobby. Now:
 - Setup screen: the AP name falls back to the small font if it does not fit.
 Checked in the emulator by thresholding its frames like oled.c (every page, weather, info,
 boot logo, all screensaver previews).
+
+### 0.2.35 (2026-12-24)
+- Overview screensaver redrawn for the 1-bit panel: CO₂ big at the top (font_ov_big, 2 px pixel strokes),
+  the other four in a 2×2 grid (font_ov) with small labels, right-aligned so there's no gap on the right.
+- Info screen (long press in the middle) reorganised: name, WI-FI section (network right, IP big, host.local),
+  HOMEKIT section (paired state right, setup code alone on a big line), footer FW + uptime. Pixel fonts only;
+  long text is shortened with "..", never clipped.

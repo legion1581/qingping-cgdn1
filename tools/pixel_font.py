@@ -121,57 +121,49 @@ def glyph_pixels(ch):
     return pts, max(len(r) for r in rows)
 
 
-def render(ch, k):
-    """1-bit image of glyph ch at scale k (1 = small): (image, x offset 0, y of its top row, width
-    in px). The image spans the whole cell, rows 0..(9k-?)."""
+def render(ch, k, stroke=1):
+    """1-bit image of glyph ch at scale k (1 = small) with `stroke`-pixel lines: (image, width).
+    The image spans the whole cell: rows 0 .. 8k + stroke - 1 (caps on rows 0 .. 6k + stroke - 1)."""
     pts, w = glyph_pixels(ch)
-    W = (w - 1) * k + 1 if k > 1 else w
-    H = (7 + DESC - 1) * k + 1 if k > 1 else 7 + DESC
-    im = Image.new("1", (W, H), 0)
-    d = ImageDraw.Draw(im)
     if k == 1:
+        im = Image.new("1", (w, 7 + DESC), 0)
         for x, y in pts:
             im.putpixel((x, y), 1)
-        return im, W
+        return im, w
+    W = (w - 1) * k + stroke
+    im = Image.new("1", (W, (7 + DESC - 1) * k + stroke), 0)
+    d = ImageDraw.Draw(im)
     for x, y in pts:
         lonely = True
         for dx, dy in ((1, 0), (0, 1), (1, 1), (-1, 1)):
             q = (x + dx, y + dy)
             if q not in pts:
                 continue
-            if dx and dy and ((x + dx, y) in pts or (x, y + dy) in pts):
-                lonely = False  # the square corner draws it
-                continue
-            d.line((x * k, y * k, q[0] * k, q[1] * k), fill=1)
             lonely = False
+            if dx and dy and ((x + dx, y) in pts or (x, y + dy) in pts):
+                continue  # the square corner draws it
+            if dx and dy:
+                for s in range(stroke):
+                    d.line((x * k + s, y * k, q[0] * k + s, q[1] * k), fill=1)
+            else:
+                d.rectangle((min(x, q[0]) * k, min(y, q[1]) * k,
+                             max(x, q[0]) * k + stroke - 1, max(y, q[1]) * k + stroke - 1), fill=1)
         for dx, dy in ((-1, 0), (0, -1), (-1, -1), (1, -1)):
             if (x + dx, y + dy) in pts:
                 lonely = False
         if lonely:  # a dot: '.', ':', the dot of 'i'
-            d.rectangle((x * k, y * k, x * k + k - 1, y * k + k - 1), fill=1)
+            if stroke == 1:
+                d.rectangle((x * k, y * k, x * k + k - 1, y * k + k - 1), fill=1)
+            else:  # sits on the baseline, as wide as it is tall
+                s = max(k, stroke + 1)
+                d.rectangle((x * k, y * k + stroke - s, x * k + s - 1, y * k + stroke - 1), fill=1)
     return im, W
 
 
 def word(text, k, stroke=1, gap=None):
     """A single line of capitals drawn at scale k with `stroke`-pixel lines (the boot logo)."""
     gap = k if gap is None else gap
-    ims = []
-    for ch in text:
-        pts, w = glyph_pixels(ch)
-        im = Image.new("1", ((w - 1) * k + stroke, 6 * k + stroke), 0)
-        d = ImageDraw.Draw(im)
-        for x, y in pts:
-            for dx, dy in ((1, 0), (0, 1), (1, 1), (-1, 1)):
-                q = (x + dx, y + dy)
-                if q not in pts or (dx and dy and ((x + dx, y) in pts or (x, y + dy) in pts)):
-                    continue
-                if dx and dy:
-                    for s in range(stroke):
-                        d.line((x * k + s, y * k, q[0] * k + s, q[1] * k), fill=1)
-                else:
-                    d.rectangle((min(x, q[0]) * k, min(y, q[1]) * k,
-                                 max(x, q[0]) * k + stroke - 1, max(y, q[1]) * k + stroke - 1), fill=1)
-        ims.append(im)
+    ims = [render(ch, k, stroke)[0].crop((0, 0, render(ch, k, stroke)[1], 6 * k + stroke)) for ch in text]
     out = Image.new("1", (sum(i.width for i in ims) + gap * (len(ims) - 1), max(i.height for i in ims)), 0)
     x = 0
     for i in ims:
@@ -180,14 +172,16 @@ def word(text, k, stroke=1, gap=None):
     return out
 
 
-def font(k, chars=None):
-    """Glyph dict for scale k: ch -> (image or None, advance). The gap is k px."""
-    out = {" ": (None, SPACE_ADV * k + k)}
+def font(k, chars=None, stroke=1, gap=None):
+    """Glyph dict for scale k: ch -> (image or None, advance)."""
+    if gap is None:
+        gap = 1 if k == 1 else k + 1
+    out = {" ": (None, SPACE_ADV * k + (k if k > 1 else 1))}
     for ch in (chars or G):
         if ch == " ":
             continue
-        im, W = render(ch, k)
-        out[ch] = (im, W + (k if k > 1 else 1) + (1 if k > 1 else 0))
+        im, W = render(ch, k, stroke)
+        out[ch] = (im, W + gap)
     return out
 
 

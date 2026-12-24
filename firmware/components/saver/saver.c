@@ -88,13 +88,15 @@ static void cycle_tick(const saver_data_t *d) {
 
 // --------------------------------------------------------------------------- 2 Overview
 
-// All five readings over the whole screen, one row each: label on the left, the value in a
-// large figure right-aligned, the unit after it. Static apart from the one-pixel orbit the
-// Still style makes (orbit_* below), so it never burns in.
-#define OV_PITCH 25
-#define OV_BASE0 21       // baseline of the first row
-#define OV_LABEL_X 3
-#define OV_VALUE_RIGHT 124
+// A dashboard over the whole screen, in the straight-line pixel font (clean on the 1-bit panel):
+// CO2 large across the top, the other four in a 2 x 2 grid under it, divided by 1 px lines;
+// each cell has its label (and unit) top-left and the value right-aligned to the cell's edge.
+// Static apart from the one-pixel orbit the Still style makes (orbit_* below), so it never
+// burns in.
+#define OV_TOP_H 58       // the CO2 band: rows 0..57, then a line
+#define OV_CELL_H 35      // each grid row: a line, then 34 rows
+#define OV_BIG_GAP 6      // font_ov_big / font_ov advance past the last glyph (pixel_font gap)
+#define OV_GAP 4
 static int s_orbit_ticks, s_orbit_pos;
 static const int8_t ORBIT_X[9] = {0, 1, 1, 0, -1, -1, -1, 0, 1}, ORBIT_Y[9] = {0, 0, 1, 1, 1, 0, -1, -1, -1};
 
@@ -105,18 +107,28 @@ static void orbit_tick(int ticks_per_step) {
   }
 }
 
+// Small-font text with its capitals starting at row `top`.
+static void ov_label(int x, int top, const char *s) {
+  gfx_text(&font_small, x, top - (font_small.ascent - 7), s, LEVEL, GFX_LEFT);
+}
+
 static void overview_draw(const saver_data_t *d) {
-  static const char *const LABEL[METRIC_COUNT] = {"PM2.5", "PM10", "CO2", "Temp", "Humidity"};
-  const char *unit[METRIC_COUNT] = {"", "", "ppm", d->temp_f ? "\xb0" "F" : "\xb0" "C", "%"};
   int ox = ORBIT_X[s_orbit_pos], oy = ORBIT_Y[s_orbit_pos];
-  for (int m = 0; m < METRIC_COUNT; m++) {
-    int base = OV_BASE0 + m * OV_PITCH + oy;
-    gfx_text(&font_medium, OV_LABEL_X + ox, base - font_medium.ascent, LABEL[m], LEVEL, GFX_LEFT);
-    const char *v = d->text[m];
-    gfx_text(&font_row, OV_VALUE_RIGHT + ox, base - font_row.ascent, v, LEVEL, GFX_RIGHT);
-    if (strcmp(v, "-") != 0 && unit[m][0]) {
-      gfx_text(&font_small, OV_VALUE_RIGHT + 3 + ox, base - font_small.ascent, unit[m], LEVEL, GFX_LEFT);
-    }
+  // CO2: label and unit on the left, the value right-aligned
+  int x = 6 + ox + gfx_text(&font_medium, 6 + ox, 14 + oy - (font_medium.ascent - 13), "CO", LEVEL, GFX_LEFT);
+  ov_label(x, 14 + 13 - 7 + 3 + oy, "2");  // subscript: its foot 3 px below the baseline
+  ov_label(6 + ox, 34 + oy, "ppm");
+  gfx_text(&font_ov_big, 155 + OV_BIG_GAP + ox, 13 + oy, d->text[METRIC_CO2], LEVEL, GFX_RIGHT);
+  // the grid
+  gfx_hline(2 + ox, OV_TOP_H + oy, GFX_W - 4, LEVEL);
+  gfx_hline(2 + ox, OV_TOP_H + OV_CELL_H + oy, GFX_W - 4, LEVEL);
+  gfx_fill(79 + ox, OV_TOP_H + 1 + oy, 1, 2 * OV_CELL_H - 1, LEVEL);
+  static const int CELL[4] = {METRIC_PM25, METRIC_PM10, METRIC_TEMP, METRIC_RH};
+  const char *label[4] = {"PM2.5", "PM10", d->temp_f ? "Temp \xb0" "F" : "Temp \xb0" "C", "Humidity %"};
+  for (int i = 0; i < 4; i++) {
+    int x0 = (i % 2) * 80 + ox, y0 = OV_TOP_H + 1 + (i / 2) * OV_CELL_H + oy;
+    ov_label(x0 + 5, y0 + 2, label[i]);  // rows 2..8, descenders to 10
+    gfx_text(&font_ov, x0 + 75 + OV_GAP, y0 + 12, d->text[CELL[i]], LEVEL, GFX_RIGHT);  // rows 12..31: stays on screen with the orbit's +1
   }
 }
 

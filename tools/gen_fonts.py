@@ -21,10 +21,13 @@ from PIL import Image, ImageDraw, ImageFont
 import os
 FONT_DIR = Path(os.environ.get("INTER_DIR", "/usr/share/fonts/opentype/inter"))  # or extras/otf of the Inter release zip
 
-# pixel fonts: name, scale, ascent (baseline below the line top), line height
+# pixel fonts: name, scale, ascent (baseline below the line top), line height, stroke, characters
+DIGITS = " -.0123456789"
 PIXEL_FONTS = [
-    ("font_small", 1, 11, 14),
-    ("font_medium", 2, 15, 19),
+    ("font_small", 1, 11, 14, 1, None),
+    ("font_medium", 2, 15, 19, 1, None),
+    ("font_ov_big", 5, 32, 34, 2, DIGITS),   # Overview screensaver: CO2
+    ("font_ov", 3, 20, 22, 2, DIGITS),       # Overview screensaver: the other four
 ]
 # name, file, pixel size, characters
 FONTS = [
@@ -64,13 +67,13 @@ def render_font(name: str, file: str, size: int, chars: str):
     }
 
 
-def render_pixel_font(name: str, k: int, ascent: int, line_h: int):
+def render_pixel_font(name: str, k: int, ascent: int, line_h: int, stroke: int, chars):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import pixel_font
-    f = pixel_font.font(k)
-    cap = 6 * k + 1 if k > 1 else 7      # cap height in px; the baseline sits under it
+    f = pixel_font.font(k, chars, stroke)
+    cap = 6 * k + stroke if k > 1 else 7  # cap height in px; the baseline sits under it
     pad = ascent - cap
-    first, last = 0x20, 0xB0
+    first, last = (0x20, 0xB0) if chars is None else (min(map(ord, chars)), max(map(ord, chars)))
     glyphs, bitmap = [], bytearray()
     for code in range(first, last + 1):
         ch = chr(code)
@@ -92,7 +95,7 @@ def render_pixel_font(name: str, k: int, ascent: int, line_h: int):
                 bitmap.append(row[i] | (row[i + 1] << 4))
         glyphs.append((off, w, h, x0, y0 + pad, adv))
     return {"name": name, "first": first, "last": last, "ascent": ascent, "line_h": line_h,
-            "glyphs": glyphs, "bitmap": bitmap, "desc": f"pixel font, scale {k}"}
+            "glyphs": glyphs, "bitmap": bitmap, "desc": f"pixel font, scale {k}" + (f", {stroke} px strokes" if stroke > 1 else "")}
 
 
 def emit(fonts, out_dir: Path) -> None:

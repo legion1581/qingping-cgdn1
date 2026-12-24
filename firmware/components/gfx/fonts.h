@@ -4,5 +4,7 @@
 
 extern const gfx_font_t font_small;  // pixel font, scale 1
 extern const gfx_font_t font_medium;  // pixel font, scale 2
+extern const gfx_font_t font_ov_big;  // pixel font, scale 5, 2 px strokes
+extern const gfx_font_t font_ov;  // pixel font, scale 3, 2 px strokes
 extern const gfx_font_t font_big;  // InterDisplay-SemiBold.otf 50px
 extern const gfx_font_t font_row;  // InterDisplay-SemiBold.otf 24px
