@@ -672,3 +672,7 @@ boot logo, all screensaver previews).
 - Info screen (long press in the middle) reorganised: name, WI-FI section (network right, IP big, host.local),
   HOMEKIT section (paired state right, setup code alone on a big line), footer FW + uptime. Pixel fonts only;
   long text is shortened with "..", never clipped.
+- Classic digits: two nested 1 px outlines 2 px apart (were three, 1 px apart, which crowded on the
+  1-bit panel); dash, degree sign and the start-up waiting boxes match. Still screensaver in Classic
+  scales the filled digit shapes and traces fresh outlines (chessboard distance 1 and 1+round(3k)),
+  so the lines stay 1 px at any size instead of a smeared bilinear upscale.

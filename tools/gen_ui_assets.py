@@ -6,7 +6,8 @@ Writes firmware/components/stockui/stock_assets.c. Each bitmap keeps the size an
 screen the layout code expects (stock_assets.h); --sheet saves a preview.
 
 Digits: the strokes of a squared seven-segment figure, merged into one shape and drawn as three
-nested outlines (every second pixel inwards from the edge) with a dark core.
+nested outlines (the edge and 3 px in, so 2 px gaps that stay clear on the 1-bit panel) with a dark
+core.
 
     tools/gen_ui_assets.py [--sheet PNG]
 """
@@ -34,7 +35,7 @@ DIGITS = {0: "abcdef", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgecd
 
 
 def rings(mask):
-    """Lit where the chessboard distance to the outside is 0, 2 or 4 (three nested outlines)."""
+    """Lit where the chessboard distance to the outside is 0 or 3 (two nested outlines, 2 px apart)."""
     w, h = mask.size
     m = mask.load()
     cur = {(x, y) for y in range(h) for x in range(w) if m[x, y]}
@@ -45,7 +46,7 @@ def rings(mask):
         # the pixels of cur next to the outside (or the box edge) form this depth's ring
         edge = {(x, y) for (x, y) in cur
                 if any((x + dx, y + dy) not in cur for dx in (-1, 0, 1) for dy in (-1, 0, 1))}
-        if depth in (0, 2, 4):
+        if depth in (0, 3):
             for x, y in edge:
                 o[x, y] = 1
         cur -= edge

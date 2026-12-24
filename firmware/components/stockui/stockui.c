@@ -15,12 +15,18 @@
 #define GAP_ONE 12
 #define LEVEL 15
 
+// stockui_value_big draws classic digits as filled shapes at level 15 (traced into outlines after
+// scaling) and the rest (the % sign) at ART_LEVEL, so the two can be told apart.
+#define ART_LEVEL 8
+static bool s_solid;
+static uint8_t s_lv = LEVEL;
+
 static void blit(const stock_bitmap_t *b, int x, int y) {
   int stride = (b->w + 7) / 8;
   for (int r = 0; r < b->h; r++) {
     for (int c = 0; c < b->w; c++) {
       if (b->bits[r * stride + c / 8] & (0x80 >> (c & 7))) {
-        gfx_pixel(x + c, y + r, LEVEL);
+        gfx_pixel(x + c, y + r, s_lv);
       }
     }
   }
@@ -99,11 +105,38 @@ int stockui_value_width(const char *s) {
   return w;
 }
 
-// A dash in the stock stroke style: nested outlines, 1 px lines with 1 px gaps.
+// The filled shape of a classic digit (31 x 55, '1' 10 x 55): a squared seven-segment figure
+// with 11 px strokes, the same shapes tools/gen_ui_assets.py traces into the digit bitmaps.
+static void solid_digit(char ch, int x, int top) {
+  if (ch == '1') {
+    gfx_fill(x, top, 10, STOCK_DIGIT_H, LEVEL);
+    return;
+  }
+  static const char *const seg[10] = {"abcdef", "", "abged", "abgcd", "fgbc", "afgcd", "afgecd", "abc", "abcdefg",
+                                      "abfgcd"};
+  const int w = 31, h = STOCK_DIGIT_H, t = 11, mid = (h - t) / 2;
+  for (const char *s = seg[ch - '0']; *s; s++) {
+    switch (*s) {
+      case 'a': gfx_fill(x, top, w, t, LEVEL); break;
+      case 'd': gfx_fill(x, top + h - t, w, t, LEVEL); break;
+      case 'g': gfx_fill(x, top + mid, w, t, LEVEL); break;
+      case 'f': gfx_fill(x, top, t, mid + t, LEVEL); break;
+      case 'b': gfx_fill(x + w - t, top, t, mid + t, LEVEL); break;
+      case 'e': gfx_fill(x, top + mid, t, h - mid, LEVEL); break;
+      case 'c': gfx_fill(x + w - t, top + mid, t, h - mid, LEVEL); break;
+    }
+  }
+}
+
+// A dash in the classic stroke style: two nested outlines, 1 px lines with 2 px gaps.
 static void dash(int x, int top) {
   int y = top + 24;
-  gfx_frame(x, y, DASH_W, 7, LEVEL);
-  gfx_frame(x + 2, y + 2, DASH_W - 4, 3, LEVEL);
+  if (s_solid) {
+    gfx_fill(x, y, DASH_W, 8, LEVEL);
+    return;
+  }
+  gfx_frame(x, y, DASH_W, 8, LEVEL);
+  gfx_frame(x + 3, y + 3, DASH_W - 6, 2, LEVEL);
 }
 
 // Draws the digits of s from x with their top row at `top`; returns x after the last one.
@@ -123,7 +156,13 @@ static int number(const char *s, int x, int top) {
       x += gap_between(prev, s[i]);
     }
     const stock_bitmap_t *g = glyph(s[i]);
-    if (g) {
+    if (g && s_solid) {
+      if (s[i] == '.') {
+        gfx_fill(x, top + STOCK_DIGIT_H - 3, 3, 3, LEVEL);
+      } else {
+        solid_digit(s[i], x, top);
+      }
+    } else if (g) {
       // Digits are 55 tall from the top row; the point sits on the baseline.
       blit(g, x, top + STOCK_DIGIT_H - g->h);
     } else {
@@ -156,10 +195,10 @@ void stockui_waiting(metric_t m, int phase, int dx, int dy) {
   static const uint8_t order[3] = {1, 2, 0};  // middle, right, left
   int active = order[(phase % 3 + 3) % 3];
   for (int i = 0; i < 3; i++) {
-    int x = 65 + 13 * i + dx, y = 59 + dy;
-    gfx_frame(x, y, 7, 7, LEVEL);
-    gfx_frame(x + 2, y + 2, 3, 3, LEVEL);
-    if (i == active) gfx_frame(x - 2, y - 2, 11, 11, LEVEL);
+    int x = 61 + 15 * i + dx, y = 59 + dy;
+    gfx_frame(x, y, 8, 8, LEVEL);
+    gfx_fill(x + 3, y + 3, 2, 2, LEVEL);
+    if (i == active) gfx_frame(x - 3, y - 3, 14, 14, LEVEL);
   }
   static const stock_bitmap_t *const label[METRIC_COUNT] = {&stock_label_pm25, &stock_label_pm10, &stock_label_co2,
                                                             &stock_label_temp, &stock_label_rh};
@@ -174,8 +213,9 @@ void stockui_boot_logo(void) {
 }
 
 // The reading as large as the screen allows: drawn at the normal size off-screen, its digits
-// (and % / degree sign) scaled up with bilinear smoothing to fill the width, or the height above
-// the label, which stays at its normal size at the bottom. Any number font.
+// (and % sign) scaled up to fill the width, or the height above the label, which stays at its
+// normal size at the bottom. Any number font; the solid fonts are scaled with bilinear smoothing,
+// classic digits are scaled as filled shapes and traced into two 1 px outlines.
 #define BIG_TOP 2
 #define BIG_LABEL_Y 112  // label rows 112..126
 #define BIG_BOTTOM (BIG_LABEL_Y - 5)
@@ -199,7 +239,14 @@ void stockui_value_big(metric_t m, const char *s, int dx, int dy) {
   uint8_t *dst = gfx_buffer();
   gfx_bind(tmp);
   gfx_clear();
-  stockui_value(m, s, 0, 0);  // digits in rows 39..93 (degree ring just above), label from 110
+  // Classic: filled digit shapes (level 15) and the % sign (ART_LEVEL); scaled, then traced into
+  // fresh 1 px outlines, so the lines stay 1 px with clear gaps at any size.
+  bool classic = !s_font;
+  s_solid = classic;
+  s_lv = classic ? ART_LEVEL : LEVEL;
+  stockui_value(m, s, 0, 0);  // digits in rows 39..93, label from 110
+  s_solid = false;
+  s_lv = LEVEL;
   gfx_bind(dst);
   int x0 = GFX_W, x1 = -1, y0 = GFX_H, y1 = -1;
   for (int y = 0; y < 105; y++) {
@@ -219,6 +266,55 @@ void stockui_value_big(metric_t m, const char *s, int dx, int dy) {
     if ((float)bh / sh < k) k = (float)bh / sh;
     int dw = (int)(sw * k), dh = (int)(sh * k);
     int ox = (GFX_W - dw) / 2 + dx, oy = BIG_TOP + (bh - dh) / 2 + dy;
+    // classic: distance (in px, chessboard) from each scaled filled pixel to the outside
+    uint8_t *dist = NULL;
+    if (classic) {
+#ifdef ESP_PLATFORM
+      dist = heap_caps_malloc((size_t)dw * dh, MALLOC_CAP_SPIRAM);
+#endif
+      if (!dist) dist = malloc((size_t)dw * dh);
+    }
+    if (dist) {
+      for (int y = 0; y < dh; y++) {
+        int sy = (int)((y + 0.5f) / k);
+        for (int x = 0; x < dw; x++) {
+          int sx = (int)((x + 0.5f) / k);
+          dist[y * dw + x] = (sx < sw && sy < sh && fb_px(tmp, x0 + sx, y0 + sy) == LEVEL) ? 255 : 0;
+        }
+      }
+#define D(x, y) (((x) < 0 || (y) < 0 || (x) >= dw || (y) >= dh) ? 0 : dist[(y) * dw + (x)])
+      for (int y = 0; y < dh; y++) {  // forward pass
+        for (int x = 0; x < dw; x++) {
+          uint8_t *p = &dist[y * dw + x];
+          if (!*p) continue;
+          int v = D(x - 1, y);
+          if (D(x - 1, y - 1) < v) v = D(x - 1, y - 1);
+          if (D(x, y - 1) < v) v = D(x, y - 1);
+          if (D(x + 1, y - 1) < v) v = D(x + 1, y - 1);
+          if (v + 1 < *p) *p = v + 1;
+        }
+      }
+      for (int y = dh - 1; y >= 0; y--) {  // backward pass
+        for (int x = dw - 1; x >= 0; x--) {
+          uint8_t *p = &dist[y * dw + x];
+          if (!*p) continue;
+          int v = D(x + 1, y);
+          if (D(x + 1, y + 1) < v) v = D(x + 1, y + 1);
+          if (D(x, y + 1) < v) v = D(x, y + 1);
+          if (D(x - 1, y + 1) < v) v = D(x - 1, y + 1);
+          if (v + 1 < *p) *p = v + 1;
+        }
+      }
+#undef D
+      int inner = 1 + (int)(3 * k + 0.5f);  // the second outline, its gap scaled with the digit
+      for (int y = 0; y < dh; y++) {
+        for (int x = 0; x < dw; x++) {
+          uint8_t v = dist[y * dw + x];
+          if (v == 1 || v == inner) gfx_pixel(ox + x, oy + y, LEVEL);
+        }
+      }
+      free(dist);
+    }
     for (int y = 0; y < dh; y++) {
       float fy = (y + 0.5f) / k - 0.5f;
       int iy = (int)(fy < 0 ? -1 : fy);
@@ -235,7 +331,10 @@ void stockui_value_big(metric_t m, const char *s, int dx, int dy) {
           for (int i = 0; i < 2; i++) {
             int sx = ix + i;
             if (sx < 0 || sx >= sw) continue;
-            v += wy * (i ? tx : 1 - tx) * fb_px(tmp, x0 + sx, y0 + sy);
+            uint8_t p = fb_px(tmp, x0 + sx, y0 + sy);
+            if (dist && p == LEVEL) continue;  // traced above
+            if (classic && p) p = LEVEL;       // the % sign
+            v += wy * (i ? tx : 1 - tx) * p;
           }
         }
         int lv = (int)(v + 0.5f);
@@ -249,11 +348,11 @@ void stockui_value_big(metric_t m, const char *s, int dx, int dy) {
   blit(l, l->x + dx, BIG_LABEL_Y + dy);
 }
 
-// A degree sign, 8 x 8, in the style of the digits: two nested squares in the classic font
+// A degree sign, 8 x 8, in the style of the digits: a square around a 2 x 2 dot in the classic font
 // (like its ring digits, straight lines only), a solid 2 px ring in the others.
 static void degree(int x, int top) {
   static const uint8_t ring[8] = {0x3c, 0x7e, 0xe7, 0xc3, 0xc3, 0xe7, 0x7e, 0x3c};
-  static const uint8_t thin[8] = {0xfe, 0x82, 0xba, 0xaa, 0xba, 0x82, 0xfe, 0x00};
+  static const uint8_t thin[8] = {0xff, 0x81, 0x81, 0x99, 0x99, 0x81, 0x81, 0xff};
   const uint8_t *r = s_font ? ring : thin;
   for (int y = 0; y < 8; y++) {
     for (int c = 0; c < 8; c++) {

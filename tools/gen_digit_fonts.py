@@ -357,7 +357,8 @@ def main():
 
     # Previews: CO2 "1234" and temperature "23.8"; stock first.
     sd, sp, spc = stock_font()
-    stock_minus = ([[1] * 31] + [[1] + [0] * 29 + [1]] * 5 + [[1] * 31], 24)  # outline dash
+    stock_minus = ([[1] * 31] + [[1] + [0] * 29 + [1]] * 2 + [[1, 0, 0] + [1] * 25 + [0, 0, 1]] * 2
+                   + [[1] + [0] * 29 + [1]] * 2 + [[1] * 31], 24)  # two nested outlines, as stockui dash()
     previews = [("Classic", [layout("1234", sd, sp, stock_minus, spc, 6, 12), layout("23.8", sd, sp, stock_minus, spc, 6, 12)])]
     for name, d, p, m, pc, gap in fonts:
         previews.append((name, [layout("1234", d, p, m, pc, gap), layout("23.8", d, p, m, pc, gap)]))
