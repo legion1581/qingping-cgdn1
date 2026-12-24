@@ -18,7 +18,10 @@ NOTES="${1:?usage: tools/release.sh NOTES.md}"
 VER=$(sed -n 's/^set(PROJECT_VER "\(.*\)")/\1/p' "$ROOT/firmware/CMakeLists.txt")
 [ -n "$VER" ] || { echo "PROJECT_VER not found"; exit 1; }
 TAG="v$VER"
-if [ "${DRY_RUN:-0}" != 1 ] && gh release view "$TAG" >/dev/null 2>&1; then
+# The repository units update from (main/Kconfig.projbuild CGDN1_UPDATE_REPO's default)
+REPO="${CGDN1_REPO:-$(sed -n '/config CGDN1_UPDATE_REPO/,/default/s/.*default "\(.*\)"/\1/p' "$ROOT/firmware/main/Kconfig.projbuild")}"
+[ -n "$REPO" ] || { echo "repository not found in Kconfig.projbuild"; exit 1; }
+if [ "${DRY_RUN:-0}" != 1 ] && gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
   echo "release $TAG exists already: bump PROJECT_VER"; exit 1
 fi
 
@@ -30,8 +33,17 @@ SDK="$CACHE/fw-release-build/sdkconfig"
 # Never publish a simulator build.
 grep -q '^# CONFIG_CGDN1_BT_PVHCI is not set' "$SDK" || { echo "PVHCI is on: not a release build"; exit 1; }
 grep -q '^CONFIG_CGDN1_WIFI_SSID=""' "$SDK" || { echo "development Wi-Fi is built in: not a release build"; exit 1; }
-strings "$BIN" | grep -qx "$VER" || { echo "$BIN does not carry version $VER"; exit 1; }
-[ "$(head -c1 "$BIN" | od -An -tx1 | tr -d ' ')" = e9 ] || { echo "$BIN is not an ESP32 image"; exit 1; }
+# ESP32 image (magic 0xE9) whose app descriptor (offset 32) names project cgdn1, version $VER
+python3 - "$BIN" "$VER" <<'PY' || exit 1
+import struct, sys
+d = open(sys.argv[1], "rb").read(32 + 256)
+magic, = struct.unpack_from("<I", d, 32)
+ver = d[48:80].split(b"\0")[0].decode()
+proj = d[80:112].split(b"\0")[0].decode()
+ok = d[0] == 0xE9 and magic == 0xABCD5432 and proj == "cgdn1" and ver == sys.argv[2]
+print(f"image: project {proj}, version {ver}" + ("" if ok else "  <- not the expected release image"))
+sys.exit(0 if ok else 1)
+PY
 
 OUT="$CACHE/release/$TAG"
 rm -rf "$OUT" && mkdir -p "$OUT"
@@ -44,6 +56,6 @@ ls -l "$OUT"
 if [ "${DRY_RUN:-0}" = 1 ]; then
   echo "dry run: not published ($OUT)"; exit 0
 fi
-gh release create "$TAG" --title "$VER" --notes-file "$NOTES" \
+gh release create "$TAG" -R "$REPO" --target main --title "$VER" --notes-file "$NOTES" \
   "$OUT/cgdn1-$VER.bin" "$OUT/cgdn1-$VER.ota.bin" "$OUT/SHA256SUMS"
 echo "published $TAG"
