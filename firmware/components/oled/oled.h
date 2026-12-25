@@ -14,6 +14,8 @@
 #include "esp_err.h"
 
 esp_err_t oled_init(uint8_t lcd_id);
+// SPI clock in MHz (0 = the panel's default: 1-bit 2 MHz as stock, grey 8 MHz). Live.
+void oled_set_clock_mhz(int mhz);
 void oled_show(const uint8_t *fb);  // a gfx.h framebuffer
 void oled_set_on(bool on);
 void oled_set_contrast(uint8_t c);

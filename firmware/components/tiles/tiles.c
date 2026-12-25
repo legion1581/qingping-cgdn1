@@ -5,8 +5,9 @@
 //   row 94       line
 //   rows 95..127 bottom-left / bottom-right small tiles
 //   column 79    line between the small tiles
-// Every element of a moving tile glides from its place in one layout to its place in the other;
-// the font switches at half way. 1 px lines only, as the rest of the screen (1-bit panel).
+// A moving tile is an opaque card (it hides what it passes over, no outline) whose rectangle
+// glides from one slot to the other; its text is laid out inside it, in the big layout only
+// while the card is nearly full width. 1 px lines only, as the rest of the screen (1-bit panel).
 #include "tiles.h"
 
 #include <math.h>
@@ -75,10 +76,6 @@ static float lerp(float a, float b, float u) {
   return a + (b - a) * u;
 }
 
-#ifndef TILES_FRAME
-#define TILES_FRAME 1
-#endif
-
 // Slot rectangle: the big tile spans the width; the small ones leave the lines free.
 static void slot_rect(int slot, float r[4]) {
   r[0] = (float)SLOT_X[slot];
@@ -93,7 +90,7 @@ void tiles_draw(const tiles_data_t *d, int sel, int dir, float u) {
   gfx_hline(2, 60, GFX_W - 4, LEVEL);
   gfx_hline(2, 94, GFX_W - 4, LEVEL);
   gfx_fill(79, 61, 1, GFX_H - 61, LEVEL);
-  // While moving, each tile is an opaque framed card sliding over the others: small-to-small
+  // While moving, each tile is an opaque card (no outline) sliding over the others: small-to-small
   // moves first, then the tile leaving the big slot, the one entering it last (on top).
   int order[N], n = 0;
   for (int slot = 1; slot < N; slot++) {
@@ -115,8 +112,7 @@ void tiles_draw(const tiles_data_t *d, int sel, int dir, float u) {
     int w = (int)lroundf(lerp(ra[2], rb[2], u)), h = (int)lroundf(lerp(ra[3], rb[3], u));
     if (moving) {
       gfx_fill(x, y, w, h, 0);
-      if (TILES_FRAME) gfx_frame(x, y, w, h, LEVEL);
-      gfx_clip(x + 1, y + 1, w - 2, h - 2);
+      gfx_clip(x, y, w, h);
     }
     draw_tile(d, m, x, y, w, w >= 150);  // the big text only once the card is nearly full width
     gfx_noclip();

@@ -710,3 +710,12 @@ boot logo, all screensaver previews).
   100 Carousel slide, 101 Tiles turning); canvases pick their entry with `data-prev`.
   70.7 KB (was 45 KB).
 - Installed on the unit 2026-12-24 from the release (miio_fw2; 0.2.36 kept in miio_fw1); HA proxy reconnected, 136 KB internal free.
+
+### 0.2.38 (2026-12-24): smoother tiles
+- Tiles theme is a single page: no weather/clock pages, so no page dots.
+- Tiles animation: no card outlines; cards stay opaque. A swipe drags the tiles with the finger
+  (u = travel/150 px); release commits past 35 % or on a flick, else springs back. Taps ease in-out over 300 ms.
+- Animation frames render into a temporary internal-RAM buffer (freed after); show() streams from the caller's
+  buffer; gfx_fill has a memset fast path. Emulator: 84 frames per 300 ms turn (was 47).
+- Hidden setting `oled_mhz` (POST /api/config, 0 = default: mono 2 MHz, grey 8 MHz) re-adds the panel SPI
+  device live, to test a faster 1-bit panel clock. Not in the UI; untested above 2 MHz on the real panel.

@@ -6,8 +6,8 @@
 //     A tap at an end changes page (left end = next, right end = previous, both wrap). The
 //     header stays put; its page dots follow the page nearest the centre;
 //   - status light in the stock level colour of the page shown (components/levels);
-//   - themes (`theme`): 0 Carousel, the pages above; 1 Tiles, the five metric pages become one
-//     page of tiles (components/tiles) that a tap at an end turns;
+//   - themes (`theme`): 0 Carousel, the pages above; 1 Tiles, one screen of tiles
+//     (components/tiles, no weather or clock page) that a swipe drags round or a tap turns;
 //   - Carousel only: after `screensaver_s` idle (switch `saver_on`) a screensaver
 //     (components/saver): stock's drifting reading or one of our styles (`saver_style`); any
 //     touch ends it;
@@ -90,16 +90,15 @@ static int s_page;  // page id: metric_t (stock order), then PAGE_WEATHER and PA
 #define PAGE_TILES (METRIC_COUNT + 2)  // the five readings on one screen (the Tiles theme)
 #define PAGES_MAX (METRIC_COUNT + 3)
 static int s_tile_sel = METRIC_CO2;    // the reading in the big tile
-static int s_tile_steps;               // auto-rotate: ring steps since the last page change
 
 // The pages shown, in order; returns the count.
 static int page_list(int *ids) {
   int n = 0;
   if (settings()->theme == 1) {
-    ids[n++] = PAGE_TILES;
-  } else {
-    for (int m = 0; m < METRIC_COUNT; m++) ids[n++] = m;
+    ids[n++] = PAGE_TILES;  // the Tiles theme is one screen: no weather or clock page
+    return n;
   }
+  for (int m = 0; m < METRIC_COUNT; m++) ids[n++] = m;
   if (settings()->weather_on) ids[n++] = PAGE_WEATHER;
   if (settings()->clock_page) ids[n++] = PAGE_CLOCK;
   return n;
@@ -527,7 +526,7 @@ static void render(int p, uint8_t *fb, bool header, int dx, int dy) {
 static void show(const uint8_t *fb) {
   if (memcmp(fb, s_fb, GFX_BYTES) != 0) {
     memcpy(s_fb, fb, GFX_BYTES);
-    oled_show(s_fb);
+    oled_show(fb);  // from the caller's buffer: the tiles animation draws in internal RAM
   }
 }
 
@@ -653,44 +652,118 @@ static void go(int step) {  // tap at an end: a whole page
 static void handle_touch(const touch_event_t *e);
 
 // Tiles: every tile moves one slot along the ring (dir +1: the next reading into the big tile).
+// A tap plays the turn; a swipe drags it with the finger (TILES_TRAVEL touch units = a whole
+// turn) and on release finishes it (past TILES_COMMIT, or a flick) or springs back. Frames are
+// drawn in a buffer in internal RAM while it runs (faster than PSRAM for the per-pixel work).
 #define TILES_MS 300
+#define TILES_TRAVEL 150
+#define TILES_COMMIT 0.35f
+
+static uint8_t *s_anim;
+static int s_anim_frames;
+
+static void tiles_anim_begin(void) {
+  s_anim = heap_caps_malloc(GFX_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);  // NULL: s_frame
+  s_anim_frames = 0;
+}
+
+static void tiles_anim_end(void) {
+  free(s_anim);
+  s_anim = NULL;
+}
+
+static void tiles_frame(const sensors_t *d, int dir, float u) {
+  uint8_t *fb = s_anim ? s_anim : s_frame;
+  gfx_bind(fb);
+  gfx_clear();
+  if (header_shown()) draw_header(PAGE_TILES, d);
+  draw_tiles(d, dir, u);
+  show(fb);
+  s_anim_frames++;
+}
+
+static float ease_in_out(float v) {
+  return v < 0.5f ? 4 * v * v * v : 1 - (2 - 2 * v) * (2 - 2 * v) * (2 - 2 * v) / 2;
+}
+
+static float ease_out(float v) {
+  return 1 - (1 - v) * (1 - v) * (1 - v);
+}
+
+// Plays the turn from u0 to u1 over ms (ease-in-out from rest, ease-out when the finger let go).
+static void tiles_play(const sensors_t *d, int dir, float u0, float u1, int ms, bool from_rest) {
+  const int64_t t0 = esp_timer_get_time();
+  for (;;) {
+    float v = (float)(esp_timer_get_time() - t0) / (ms * 1000.0f);
+    if (v > 1.0f) v = 1.0f;
+    tiles_frame(d, dir, u0 + (u1 - u0) * (from_rest ? ease_in_out(v) : ease_out(v)));
+    if (v >= 1.0f) break;
+    vTaskDelay(1);
+  }
+}
+
+static void tiles_done(int dir, int64_t t0) {
+  if (dir) s_tile_sel = ((s_tile_sel + dir) % METRIC_COUNT + METRIC_COUNT) % METRIC_COUNT;
+  ESP_LOGI(TAG, "tiles %+d: %d frames in %d ms, big tile %d", dir, s_anim_frames,
+           (int)((esp_timer_get_time() - t0) / 1000), s_tile_sel);
+  tiles_anim_end();
+  refresh();
+}
+
 static void tiles_rotate(int dir) {
   sensors_t d;
   sensors_get(&d);
   const int64_t t0 = esp_timer_get_time();
-  int frames = 0;
-  for (;;) {
-    float u = (float)(esp_timer_get_time() - t0) / (TILES_MS * 1000.0f);
-    if (u > 1.0f) u = 1.0f;
-    float e = u < 0.5f ? 4 * u * u * u : 1 - (2 - 2 * u) * (2 - 2 * u) * (2 - 2 * u) / 2;  // ease-in-out cubic
-    gfx_bind(s_frame);
-    gfx_clear();
-    if (header_shown()) draw_header(PAGE_TILES, &d);
-    draw_tiles(&d, dir, e);
-    show(s_frame);
-    frames++;
-    if (u >= 1.0f) break;
-    vTaskDelay(1);
-  }
-  s_tile_sel = ((s_tile_sel + dir) % METRIC_COUNT + METRIC_COUNT) % METRIC_COUNT;
-  ESP_LOGI(TAG, "tiles %+d: %d frames in %d ms, big tile %d", dir, frames,
-           (int)((esp_timer_get_time() - t0) / 1000), s_tile_sel);
-  refresh();
+  tiles_anim_begin();
+  tiles_play(&d, dir, 0.0f, 1.0f, TILES_MS, true);
+  tiles_done(dir, t0);
 }
 
-// The tiles are the only page: a swipe turns the ring (finger toward the left end = next).
-static void tiles_swipe(void) {
+// The finger is moving on the tiles: they follow it, then finish the turn or spring back.
+static void tiles_follow(void) {
+  sensors_t d;
+  sensors_get(&d);
+  const int64_t t0 = esp_timer_get_time();
+  tiles_anim_begin();
+  int dir = 0;
+  float u = 0.0f;
+  bool drawn = false;
   for (;;) {
     touch_event_t e;
-    if (!xQueueReceive(s_touch_q, &e, pdMS_TO_TICKS(5000))) return;
-    if (e.kind == TOUCH_RELEASE) {
-      if (abs(e.travel) >= FLICK_TRAVEL / 2) tiles_rotate(e.travel > 0 ? 1 : -1);
-      return;
-    }
-    if (e.kind != TOUCH_DRAG) {
+    if (xQueueReceive(s_touch_q, &e, 0)) {
+      if (e.kind == TOUCH_RELEASE) {
+        if (e.travel) {
+          dir = e.travel > 0 ? 1 : -1;  // finger toward the left end = next
+          u = fminf(1.0f, abs(e.travel) / (float)TILES_TRAVEL);
+        }
+        bool flick = abs(e.speed) >= FLICK_SPEED && abs(e.travel) >= FLICK_TRAVEL / 2 && (e.speed > 0) == (e.travel > 0);
+        if (dir && (u >= TILES_COMMIT || flick)) {
+          tiles_play(&d, dir, u, 1.0f, 80 + (int)((1.0f - u) * TILES_MS), false);
+          tiles_done(dir, t0);
+        } else {
+          if (dir && u > 0.0f) tiles_play(&d, dir, u, 0.0f, 80 + (int)(u * TILES_MS), false);
+          tiles_done(0, t0);
+        }
+        return;
+      }
+      if (dir && u > 0.0f) tiles_play(&d, dir, u, 0.0f, 120, false);  // a hold took over
+      tiles_done(0, t0);
       handle_touch(&e);
       return;
     }
+    int travel;
+    if (touch_travel(&travel)) {
+      int nd = travel > 0 ? 1 : travel < 0 ? -1 : 0;
+      float nu = fminf(1.0f, abs(travel) / (float)TILES_TRAVEL);
+      if (nd != dir || fabsf(nu - u) >= 0.004f || !drawn) {
+        dir = nd;
+        u = nu;
+        tiles_frame(&d, dir, u);
+        drawn = true;
+        continue;  // drawing took a while: read the finger again at once
+      }
+    }
+    vTaskDelay(pdMS_TO_TICKS(5));
   }
 }
 
@@ -808,8 +881,8 @@ static void handle_touch(const touch_event_t *e) {
   }
   switch (e->kind) {
     case TOUCH_DRAG:
-      if (s_page == PAGE_TILES && n_pages() == 1) {
-        tiles_swipe();  // nothing to page to: the swipe turns the tiles
+      if (s_page == PAGE_TILES) {
+        tiles_follow();  // the tiles follow the finger
       } else {
         drag();  // the strip follows the finger (stock's carousel)
       }
@@ -968,6 +1041,11 @@ void ui_run(QueueHandle_t touch_q) {
       refresh();  // the light
     }
     uint8_t want = s_night && c->night_mode == 0 ? (uint8_t)(c->contrast / NIGHT_DIM ? c->contrast / NIGHT_DIM : 1) : c->contrast;
+    static uint8_t mhz;  // panel SPI clock (hidden setting oled_mhz, 0 = default)
+    if (c->oled_mhz != mhz) {
+      mhz = c->oled_mhz;
+      oled_set_clock_mhz(mhz);
+    }
     if (want != s_contrast) {
       s_contrast = want;
       oled_set_contrast(s_contrast);
@@ -981,10 +1059,9 @@ void ui_run(QueueHandle_t touch_q) {
     if (c->rotate_on && s_display_on && !s_saver && s_overlay == OVL_NONE && now - s_last_input >= ROTATE_PAUSE_MS &&
         now - last_rotate >= (int64_t)(c->rotate_s < 3 ? 3 : c->rotate_s) * 1000) {
       last_rotate = now;
-      if (s_page == PAGE_TILES && (n_pages() == 1 || ++s_tile_steps < METRIC_COUNT)) {
-        tiles_rotate(1);  // round the ring once, then on to the next page
+      if (s_page == PAGE_TILES) {
+        tiles_rotate(1);
       } else {
-        s_tile_steps = 0;
         go(1);
       }
     }

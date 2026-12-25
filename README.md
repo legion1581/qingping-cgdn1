@@ -12,7 +12,7 @@ cloud account, a month of history on the device, and a web page for everything.
 - **Home Assistant**: MQTT discovery, and a **Bluetooth proxy** that forwards nearby sensors and
   connects to up to 3 Bluetooth devices.
 - **Screen**: two themes: Carousel, the familiar pages you drag, with five number fonts and
-  five screensavers; or Tiles, all five readings on one screen that turn round when you tap.
+  five screensavers; or Tiles, all five readings on one screen that turn round when you tap or swipe.
   Weather and clock pages, a status bar that can hide itself, night mode.
 - **Web page** at `http://airmonitor-xxxx.local/`: readings, 30-day history, settings, status.
 - **Updates from GitHub releases**, installed when you tap Install.

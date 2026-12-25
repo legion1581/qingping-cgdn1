@@ -566,6 +566,7 @@ static esp_err_t config_get(httpd_req_t *req) {
   cJSON_AddNumberToObject(j, "co2_alert_ppm", c->co2_alert_ppm);
   cJSON_AddBoolToObject(j, "clock_page", c->clock_page);
   cJSON_AddNumberToObject(j, "theme", c->theme);
+  cJSON_AddNumberToObject(j, "oled_mhz", c->oled_mhz);
   cJSON_AddBoolToObject(j, "sb_hide", c->sb_hide);
   cJSON_AddNumberToObject(j, "sb_hide_s", c->sb_hide_s);
   cJSON_AddBoolToObject(j, "clock_24h", c->clock_24h);
@@ -713,6 +714,7 @@ static esp_err_t config_post(httpd_req_t *req) {
   NUM("co2_alert_ppm", co2_alert_ppm, 500, 5000, uint16_t);
   BOOL("clock_page", clock_page);
   NUM("theme", theme, 0, 1, uint8_t);
+  NUM("oled_mhz", oled_mhz, 0, 10, uint8_t);
   BOOL("sb_hide", sb_hide);
   NUM("sb_hide_s", sb_hide_s, 3, 3600, uint16_t);
   BOOL("clock_24h", clock_24h);

@@ -64,6 +64,7 @@ typedef struct {
   uint8_t theme;            // 0 Carousel (a page per reading, fonts and screensavers), 1 Tiles
   bool sb_hide;             // hide the status bar after sb_hide_s without a touch (both themes)
   uint16_t sb_hide_s;
+  uint8_t oled_mhz;         // panel SPI clock, MHz (0 = default; not on the page, for testing)
   bool clock_24h;
   bool rotate_on;           // turn the pages by themselves
   uint16_t rotate_s;        // every this long; paused for a minute after a touch

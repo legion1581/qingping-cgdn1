@@ -182,6 +182,7 @@ esp_err_t settings_init(void) {
     if (nvs_get_u16(h, "co2a_ppm", &u16) == ESP_OK) s_cfg.co2_alert_ppm = u16;
     get_bool(h, "clk_page", &s_cfg.clock_page);
     get_u8(h, "theme", &s_cfg.theme);
+    get_u8(h, "oled_mhz", &s_cfg.oled_mhz);
     get_bool(h, "sb_hide", &s_cfg.sb_hide);
     if (nvs_get_u16(h, "sb_hide_s", &u16) == ESP_OK) s_cfg.sb_hide_s = u16;
     if (s_cfg.theme > 1) s_cfg.theme = 0;
@@ -267,6 +268,7 @@ esp_err_t settings_save(void) {
   nvs_set_u16(h, "co2a_ppm", s_cfg.co2_alert_ppm);
   nvs_set_u8(h, "clk_page", s_cfg.clock_page);
   nvs_set_u8(h, "theme", s_cfg.theme);
+  nvs_set_u8(h, "oled_mhz", s_cfg.oled_mhz);
   nvs_set_u8(h, "sb_hide", s_cfg.sb_hide);
   nvs_set_u16(h, "sb_hide_s", s_cfg.sb_hide_s);
   nvs_set_u8(h, "clk_24", s_cfg.clock_24h);

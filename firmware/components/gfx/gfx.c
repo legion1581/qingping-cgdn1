@@ -45,10 +45,18 @@ void gfx_pixel(int x, int y, uint8_t level) {
 }
 
 void gfx_fill(int x, int y, int w, int h, uint8_t level) {
-  for (int j = y; j < y + h; j++) {
-    for (int i = x; i < x + w; i++) {
-      gfx_pixel(i, j, level);
-    }
+  // clipped, then whole bytes (two pixels) with memset and the odd pixel at either end alone
+  int x0 = x < s_x0 ? s_x0 : x, x1 = x + w > s_x1 ? s_x1 : x + w;
+  int y0 = y < s_y0 ? s_y0 : y, y1 = y + h > s_y1 ? s_y1 : y + h;
+  if (x0 >= x1 || y0 >= y1) {
+    return;
+  }
+  const uint8_t pair = (uint8_t)((level & 0x0F) | (level << 4));
+  for (int j = y0; j < y1; j++) {
+    int a = x0, b = x1;
+    if (a & 1) gfx_pixel(a++, j, level);
+    if (b & 1) gfx_pixel(--b, j, level);
+    if (b > a) memset(&s_fb[j * GFX_STRIDE + a / 2], pair, (size_t)(b - a) / 2);
   }
 }
 

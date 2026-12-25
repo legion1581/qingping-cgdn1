@@ -84,6 +84,29 @@ static void stream_mono(const uint8_t *fb) {
   }
 }
 
+static esp_err_t add_device(int mhz) {
+  if (mhz <= 0) mhz = s_grey ? 8 : 2;
+  spi_device_interface_config_t dev = {
+      .clock_speed_hz = mhz * 1000 * 1000,
+      .mode = 0,
+      .spics_io_num = -1,
+      .queue_size = 1,
+  };
+  return spi_bus_add_device(SPI2_HOST, &dev, &s_dev);
+}
+
+void oled_set_clock_mhz(int mhz) {
+  if (!s_dev) {
+    return;
+  }
+  xSemaphoreTake(s_lock, portMAX_DELAY);
+  spi_bus_remove_device(s_dev);
+  s_dev = NULL;
+  if (add_device(mhz) != ESP_OK) add_device(0);
+  xSemaphoreGive(s_lock);
+  ESP_LOGI(TAG, "SPI clock %d MHz", mhz > 0 ? mhz : s_grey ? 8 : 2);
+}
+
 esp_err_t oled_init(uint8_t lcd_id) {
   s_grey = (lcd_id == 1);
   s_lock = xSemaphoreCreateMutex();
@@ -108,13 +131,7 @@ esp_err_t oled_init(uint8_t lcd_id) {
     ESP_LOGE(TAG, "spi bus: %s", esp_err_to_name(e));
     return e;
   }
-  spi_device_interface_config_t dev = {
-      .clock_speed_hz = s_grey ? 8 * 1000 * 1000 : 2 * 1000 * 1000,
-      .mode = 0,
-      .spics_io_num = -1,
-      .queue_size = 1,
-  };
-  e = spi_bus_add_device(SPI2_HOST, &dev, &s_dev);
+  e = add_device(0);
   if (e != ESP_OK) {
     ESP_LOGE(TAG, "spi device: %s", esp_err_to_name(e));
     return e;
