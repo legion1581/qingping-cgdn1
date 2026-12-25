@@ -30,6 +30,8 @@ void stockui_value(metric_t m, const char *text, int dx, int dy);
 void stockui_waiting(metric_t m, int phase, int dx, int dy);
 // The boot logo, full screen.
 void stockui_boot_logo(void);
+// Unpacks the digit fonts, icons and logo (stored deflated) into PSRAM; call before drawing.
+bool stockui_assets_unpack(void);
 
 // The weather page body: icon (weather_icons.h, -1 none) on the left, the temperature `temp`
 // ("12", "-3", "-" for none) with a degree sign, and `text` (condition, place) in text_font on

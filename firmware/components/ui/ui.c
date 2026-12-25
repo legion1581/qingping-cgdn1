@@ -80,6 +80,8 @@ static uint8_t *fb_alloc(void) {
 
 static void ui_buffers(void) {
   if (s_fb) return;
+  // The artwork is stored deflated; it goes into PSRAM before anything is drawn.
+  if (!gfx_assets_unpack() || !stockui_assets_unpack()) ESP_LOGE(TAG, "artwork did not unpack");
   s_fb = fb_alloc();
   s_page_a = fb_alloc();
   s_page_b = fb_alloc();

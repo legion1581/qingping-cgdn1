@@ -25,7 +25,8 @@ cloud account, a month of history on the device, and a web page for everything.
 - **Already running this firmware:** Status → Software Update.
 - **On stock firmware:** no-open install through stock's own network update: [docs/install.md](docs/install.md).
 - **Files:** [releases](https://github.com/legion1581/qingping-cgdn1/releases) (`.bin` for the
-  web page / `ota_push.py`, `.ota.bin` for the first install from stock).
+  web page / `ota_push.py`; `.bin.gz`, a third smaller, for units on 0.3.1 or later;
+  `.ota.bin` for the first install from stock).
 
 ## Build
 

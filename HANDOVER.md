@@ -787,3 +787,26 @@ boot logo, all screensaver previews).
   touch-down, letting go while rising cuts it short. Start / restart go by TOUCH_TAP so a hold
   can mean leave. Best score in NVS (settings_set_str "run_best").
 - Host check: a scripted player (jump when a crate is 4..14 px ahead) survives 6000 frames.
+- 0.2.45 installed on the unit 2026-12-24 via the updater (miio_fw2; 0.2.44 kept in miio_fw1): healthy, HomeKit paired (chip), 135 KB internal free.
+
+### 0.3.1 (2026-12-24): compressed updates and artwork
+
+- `gfx/inflate.c`: own raw-deflate decoder (puff.c structure). Not the ROM miniz: the chip runs
+  with the PSRAM cache workaround, and ROM code isn't built with it. Host-tested against Python
+  zlib (20 streams incl. the release bin, levels 0-9) and 400 corrupted/truncated streams under
+  ASan/UBSan.
+- `update/fwota.c`: one installer for the GitHub updater and the web upload. Sniffs gzip
+  (1f 8b), unpacks on the fly (32 KB PSRAM window), stages the first 4 KB to check the app
+  descriptor before touching the slot, checks gzip CRC32 + size, then esp_ota_end verifies the
+  image as before. The updater prefers the release asset `cgdn1-VER.bin.gz`; release.sh now
+  uploads it. 0.2.45 and older only know the plain .bin.
+- Artwork: `tools/pack_assets.py` runs at build time on fonts.c, digit_fonts.c, stock_assets.c,
+  weather_icons.c, boot_logo.c (sources unchanged; host harnesses still compile them). Arrays
+  become `(blob + offset)` into an EXT_RAM_BSS blob, unpacked in ui_buffers() before the splash.
+  33 KB -> 6.6 KB; release image 1,679,856 -> 1,662,928 B (-17 KB net, decoder code included).
+- Web server stack 6144 -> 7168 (PSRAM): after gzipped uploads it had 1040 B left.
+- Emulator: .gz upload of the 1.57 MB dev image (1.06 MB) installed and booted (~6 min, the
+  emulated CPU unpacks slowly); damaged byte -> "damaged (checksum)", cut short -> "damaged",
+  gzip of junk -> "not an ESP32 application image"; slot untouched each time.
+- Not run: the probe build (PROBE=1) with the EXT_RAM blob; the updater's .gz download (needs a
+  published release).

@@ -35,6 +35,7 @@
 #include "saver.h"
 #include "settings.h"
 #include "memwatch.h"
+#include "fwota.h"
 #include "update.h"
 
 static const char *TAG = "web";
@@ -905,6 +906,35 @@ static void ota_progress(int pct) {
   if (s_ota_progress) s_ota_progress(pct);
 }
 
+typedef struct {
+  httpd_req_t *req;
+  bool forced, stalled;
+} ota_up_t;
+
+static int ota_read(void *ctx, void *buf, size_t max) {
+  ota_up_t *u = ctx;
+  for (int stalls = 0;;) {
+    int n = httpd_req_recv(u->req, buf, max);
+    if (n == HTTPD_SOCK_ERR_TIMEOUT && ++stalls < OTA_MAX_STALLS) continue;
+    u->stalled = n == HTTPD_SOCK_ERR_TIMEOUT;
+    return n;
+  }
+}
+
+static bool ota_accept(const esp_app_desc_t *d, void *ctx, char *why, size_t n) {
+  ota_up_t *u = ctx;
+  if (u->forced || ota_project_allowed(d->project_name)) return true;
+  snprintf(why, n, "image is \"%.32s\", not firmware for this device (add ?force=1 to override)", d->project_name);
+  return false;
+}
+
+static void ota_progress_log(int pct) {
+  static int last = -1;
+  if (pct >= 0 && pct / 10 != last / 10) ESP_LOGI(TAG, "OTA %d %%", pct);
+  last = pct;
+  ota_progress(pct);
+}
+
 static esp_err_t ota_post(httpd_req_t *req) {
   if (!authorized(req)) {
     return ESP_OK;
@@ -920,89 +950,16 @@ static esp_err_t ota_post(httpd_req_t *req) {
     return send_err(req, "400 Bad Request", "image size out of range");
   }
   ESP_LOGI(TAG, "OTA: %u bytes -> %s @0x%lx", (unsigned)req->content_len, part->label, (unsigned long)part->address);
-  esp_ota_handle_t h;
-  esp_err_t err = esp_ota_begin(part, OTA_WITH_SEQUENTIAL_WRITES, &h);
+  ota_up_t up = {.req = req, .forced = forced};
+  fwota_src_t src = {.read = ota_read, .read_ctx = &up, .in_len = req->content_len, .accept = ota_accept,
+                     .accept_ctx = &up, .progress = ota_progress_log};
+  char why[128];
+  esp_err_t err = fwota_install(part, &src, why, sizeof(why));
   if (err != ESP_OK) {
-    return send_err(req, "500 Internal Server Error", esp_err_to_name(err));
-  }
-  char *buf = malloc(4096);
-  size_t left = req->content_len;
-  int last_pct = -1, stalls = 0;
-  bool checked = false;
-  const char *why = NULL;
-  char why_buf[128];
-  while (buf && left > 0) {
-    // The first read is a full 4 KB (or the whole image) so the app descriptor is in it.
-    size_t want = left < 4096 ? left : 4096;
-    int r = 0;
-    while (r < (int)want) {
-      int n = httpd_req_recv(req, buf + r, want - r);
-      if (n == HTTPD_SOCK_ERR_TIMEOUT && ++stalls < OTA_MAX_STALLS) {
-        continue;
-      }
-      if (n <= 0) {
-        r = -1;
-        break;
-      }
-      stalls = 0;
-      r += n;
-      if (checked) {
-        break;  // after the header, write whatever arrived
-      }
-    }
-    if (r <= 0) {
-      err = ESP_FAIL;
-      why = stalls >= OTA_MAX_STALLS ? "upload stalled" : "upload interrupted";
-      break;
-    }
-    if (!checked) {
-      // ESP32 app image: 24-byte header, 8-byte first segment header, then esp_app_desc_t.
-      const esp_app_desc_t *d = (const esp_app_desc_t *)(buf + 32);
-      if (r < 32 + (int)sizeof(*d) || (uint8_t)buf[0] != 0xE9 || d->magic_word != ESP_APP_DESC_MAGIC_WORD) {
-        err = ESP_ERR_OTA_VALIDATE_FAILED;
-        why = "not an ESP32 application image";
-        break;
-      }
-      if (!forced && !ota_project_allowed(d->project_name)) {
-        err = ESP_ERR_NOT_SUPPORTED;
-        snprintf(why_buf, sizeof(why_buf), "image is \"%.32s\", not firmware for this device (add ?force=1 to override)",
-                 d->project_name);
-        why = why_buf;
-        break;
-      }
-      ESP_LOGI(TAG, "OTA image: %.32s %.32s", d->project_name, d->version);
-      checked = true;
-      ota_progress(0);
-    }
-    if ((err = esp_ota_write(h, buf, r)) != ESP_OK) {
-      break;
-    }
-    left -= r;
-    int pct = (int)(100 - left * 100 / req->content_len);
-    if (pct != last_pct) {
-      if (pct / 10 != last_pct / 10) ESP_LOGI(TAG, "OTA %d %%", pct);
-      last_pct = pct;
-      ota_progress(pct);
-    }
-  }
-  free(buf);
-  if (err != ESP_OK || left) {
-    esp_ota_abort(h);
-    if (checked) ota_progress(-1);
-    ESP_LOGW(TAG, "OTA aborted: %s", why ? why : esp_err_to_name(err));
-    if (why && (err == ESP_ERR_OTA_VALIDATE_FAILED || err == ESP_ERR_NOT_SUPPORTED)) {
-      return send_err(req, "400 Bad Request", why);
-    }
-    return send_err(req, "500 Internal Server Error", why ? why : esp_err_to_name(err));
-  }
-  if ((err = esp_ota_end(h)) != ESP_OK) {
-    ota_progress(-1);
-    return send_err(req, "400 Bad Request", err == ESP_ERR_OTA_VALIDATE_FAILED ? "not a valid ESP32 application image"
-                                                                               : esp_err_to_name(err));
-  }
-  if ((err = esp_ota_set_boot_partition(part)) != ESP_OK) {
-    ota_progress(-1);
-    return send_err(req, "500 Internal Server Error", esp_err_to_name(err));
+    ESP_LOGW(TAG, "OTA aborted: %s", why);
+    if (err == ESP_FAIL && up.stalled) snprintf(why, sizeof(why), "upload stalled");
+    bool client_fault = err == ESP_ERR_OTA_VALIDATE_FAILED || err == ESP_ERR_NOT_SUPPORTED || err == ESP_ERR_INVALID_SIZE;
+    return send_err(req, client_fault ? "400 Bad Request" : "500 Internal Server Error", why);
   }
   esp_app_desc_t desc;
   char msg[160];
@@ -1026,7 +983,7 @@ void web_start(void (*ota_progress_cb)(int pct), void (*saver_cb)(void)) {
   cfg.ctrl_port = 32768;
   cfg.max_open_sockets = 4;
   cfg.max_uri_handlers = 20;
-  cfg.stack_size = 6144;
+  cfg.stack_size = 7168;  // PSRAM stack; a gzipped update unpacks in this task
   cfg.lru_purge_enable = true;
   cfg.recv_wait_timeout = 10;
   httpd_handle_t s;

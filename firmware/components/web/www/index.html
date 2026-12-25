@@ -363,10 +363,10 @@ nav.tabbar svg{width:28px;height:28px}
   <div class="cell"><div class="t">Check automatically<small>once a day; installing always waits for you</small></div><input type="checkbox" class="sw" data-k="upd_auto"></div>
 </div><div class="foot">Updates come from the project's GitHub releases. The new firmware goes to the other slot and is checked before the device restarts into it.</div></div>
 <div class="group"><h3>Install from File</h3><div class="list">
-  <div class="cell col"><input type="file" id="fw" accept=".bin,application/octet-stream"><progress id="prog" value="0" max="100" hidden></progress></div>
+  <div class="cell col"><input type="file" id="fw" accept=".bin,.gz,application/octet-stream,application/gzip"><progress id="prog" value="0" max="100" hidden></progress></div>
   <button class="cell" id="upload">Install Update</button>
   <button class="cell red" id="reboot">Restart…</button>
-</div><div class="foot">An application image (.bin) is written to the other slot, checked, and the device restarts into it.</div></div>
+</div><div class="foot">An application image (.bin, or the release's smaller .bin.gz) is written to the other slot, checked, and the device restarts into it.</div></div>
 </div>
 
 </main>
@@ -857,7 +857,7 @@ $("setPass").onclick = async () => {
 
 $("upload").onclick = () => {
   const file = $("fw").files[0];
-  if (!file) { toast("choose a .bin file first"); return; }
+  if (!file) { toast("choose a .bin or .bin.gz file first"); return; }
   const xhr = new XMLHttpRequest();
   $("prog").hidden = false; $("prog").value = 0; $("upload").disabled = true;
   xhr.upload.onprogress = (e) => { if (e.lengthComputable) $("prog").value = e.loaded * 100 / e.total; };

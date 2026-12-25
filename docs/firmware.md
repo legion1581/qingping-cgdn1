@@ -52,6 +52,9 @@ HTTP basic auth (user `admin`).
   under Status → Software Update; Install downloads it, checks it and restarts into it.
 - **From a PC:** `python3 tools/ota_push.py HOST cgdn1-<version>.bin` (or upload the file on the
   Status tab).
+- **Compressed:** since 0.3.1 the device downloads the release's `.bin.gz` (about a third
+  smaller) and unpacks it while writing the slot; the web upload and `ota_push.py` take it too.
+  The slot always holds the plain image, which the bootloader checks as before.
 - Two firmware slots: a failed or cut-off update never touches the running version. The device
   only takes this firmware's images.
 
@@ -60,6 +63,9 @@ HTTP basic auth (user `admin`).
 Most task stacks live in PSRAM; calls that must run from internal RAM (flash, Wi-Fi, Bluetooth
 controller) are forwarded to two small workers. About 140 KB of internal RAM stays free with the
 Bluetooth proxy on.
+
+The screen artwork (fonts, digit styles, icons, logo: 33 KB) is stored deflated in the app slot
+(6.6 KB, `tools/pack_assets.py` at build time) and unpacked into PSRAM at start-up.
 
 ## Partitions
 

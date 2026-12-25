@@ -13,6 +13,7 @@
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "esp_system.h"
+#include "fwota.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -138,18 +139,21 @@ static void check(void) {
     set_error("unexpected answer from GitHub%s", NULL);
     goto out;
   }
-  const char *url = NULL;
+  const char *url = NULL, *gz = NULL;
   const cJSON *assets = cJSON_GetObjectItem(j, "assets"), *a;
   cJSON_ArrayForEach(a, assets) {
     const cJSON *nm = cJSON_GetObjectItem(a, "name"), *u = cJSON_GetObjectItem(a, "browser_download_url");
     size_t l = cJSON_IsString(nm) ? strlen(nm->valuestring) : 0;
-    // cgdn1-<version>.bin; not the .ota.bin (stock's CRC trailer, for installing from stock)
-    if (l > 10 && !strncmp(nm->valuestring, "cgdn1-", 6) && !strcmp(nm->valuestring + l - 4, ".bin") &&
-        (l < 8 || strcmp(nm->valuestring + l - 8, ".ota.bin")) && cJSON_IsString(u)) {
+    if (l < 10 || strncmp(nm->valuestring, "cgdn1-", 6) || !cJSON_IsString(u)) continue;
+    // cgdn1-<version>.bin.gz (a third smaller), else cgdn1-<version>.bin; never the
+    // .ota.bin (stock's CRC trailer, for installing from stock)
+    if (!strcmp(nm->valuestring + l - 7, ".bin.gz")) {
+      gz = u->valuestring;
+    } else if (!strcmp(nm->valuestring + l - 4, ".bin") && strcmp(nm->valuestring + l - 8, ".ota.bin")) {
       url = u->valuestring;
-      break;
     }
   }
+  if (gz && strlen(gz) < sizeof(s_url)) url = gz;
   const char *running = esp_app_get_description()->version;
   long long latest = version_num(tag->valuestring), cur = version_num(running);
   const cJSON *body = cJSON_GetObjectItem(j, "body");
@@ -179,6 +183,15 @@ static void progress(int pct) {
   if (s_progress_cb) s_progress_cb(pct);
 }
 
+static int http_read(void *ctx, void *buf, size_t max) {
+  return esp_http_client_read((esp_http_client_handle_t)ctx, buf, (int)max);
+}
+
+static bool accept_image(const esp_app_desc_t *d, void *ctx, char *why, size_t n) {
+  (void)ctx, (void)why, (void)n;
+  return strcmp(d->project_name, "cgdn1") == 0;
+}
+
 static void install(void) {
   char url[sizeof(s_url)];
   xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -188,10 +201,7 @@ static void install(void) {
   xSemaphoreGive(s_lock);
   const esp_partition_t *part = esp_ota_get_next_update_partition(NULL);
   esp_http_client_handle_t h = client(url, 4096, 2048);
-  char *buf = heap_caps_malloc(4096, MALLOC_CAP_SPIRAM);
-  esp_ota_handle_t ota = 0;
-  bool begun = false, shown = false;
-  if (!part || !h || !buf) {
+  if (!part || !h) {
     set_error("out of memory%s", NULL);
     goto out;
   }
@@ -204,63 +214,20 @@ static void install(void) {
     goto out;
   }
   ESP_LOGI(TAG, "downloading %lld bytes -> %s", (long long)len, part->label);
-  int64_t done = 0;
-  int last = -1;
-  while (done < len) {
-    int want = len - done < 4096 ? (int)(len - done) : 4096, got = 0, r = 0;
-    while (got < want && (r = esp_http_client_read(h, buf + got, want - got)) > 0) {
-      got += r;
-      if (begun) break;  // after the header, write whatever arrived
-    }
-    if (got <= 0) {
-      set_error("download interrupted%s", NULL);
-      goto out;
-    }
-    if (!begun) {
-      // ESP32 app image: 24-byte header, 8-byte segment header, then esp_app_desc_t
-      const esp_app_desc_t *d = (const esp_app_desc_t *)(buf + 32);
-      if (got < 32 + (int)sizeof(*d) || (uint8_t)buf[0] != 0xE9 || d->magic_word != ESP_APP_DESC_MAGIC_WORD ||
-          strcmp(d->project_name, "cgdn1") != 0) {
-        set_error("the release file is not firmware for this device%s", NULL);
-        goto out;
-      }
-      esp_err_t e = esp_ota_begin(part, OTA_WITH_SEQUENTIAL_WRITES, &ota);
-      if (e != ESP_OK) {
-        set_error("cannot start the update: %s", esp_err_to_name(e));
-        goto out;
-      }
-      begun = shown = true;
-      ESP_LOGI(TAG, "installing %.32s %.32s", d->project_name, d->version);
-      progress(0);
-    }
-    esp_err_t e = esp_ota_write(ota, buf, got);
-    if (e != ESP_OK) {
-      set_error("write failed: %s", esp_err_to_name(e));
-      goto out;
-    }
-    done += got;
-    int pct = (int)(done * 100 / len);
-    if (pct != last) {
-      last = pct;
-      progress(pct);
-    }
-  }
-  esp_err_t e = esp_ota_end(ota);
-  begun = false;
-  if (e != ESP_OK || (e = esp_ota_set_boot_partition(part)) != ESP_OK) {
-    set_error("the downloaded image did not verify: %s", esp_err_to_name(e));
+  fwota_src_t src = {.read = http_read, .read_ctx = h, .in_len = (size_t)len, .accept = accept_image, .progress = progress};
+  char why[128];
+  esp_err_t e = fwota_install(part, &src, why, sizeof(why));
+  if (e != ESP_OK) {
+    set_error(e == ESP_ERR_NOT_SUPPORTED ? "the release file is not firmware for this device%s" : "%s",
+              e == ESP_ERR_NOT_SUPPORTED ? "" : why);
     goto out;
   }
   ESP_LOGI(TAG, "installed in %s, restarting", part->label);
   esp_http_client_cleanup(h);
-  free(buf);
   vTaskDelay(pdMS_TO_TICKS(1500));
   esp_restart();
 out:
-  if (begun) esp_ota_abort(ota);
-  if (shown) progress(-1);
   if (h) esp_http_client_cleanup(h);
-  free(buf);
   xSemaphoreTake(s_lock, portMAX_DELAY);
   s_st.installing = false;
   s_st.progress = -1;

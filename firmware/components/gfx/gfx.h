@@ -50,3 +50,6 @@ int gfx_text_width(const gfx_font_t *f, const char *s);
 // ink width in pixels.
 int gfx_vtext(float x, float top, float k, int stroke, const char *s, uint8_t level, gfx_align_t align);
 int gfx_vtext_width(float k, int stroke, const char *s);
+
+// Unpacks the fonts' bitmaps (stored deflated) into PSRAM; call before any text is drawn.
+bool gfx_assets_unpack(void);

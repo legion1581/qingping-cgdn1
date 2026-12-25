@@ -16,6 +16,7 @@ Exit status 0 only when the device came back on the new version.
 """
 import argparse
 import base64
+import gzip
 import http.client
 import json
 import os
@@ -59,7 +60,7 @@ def state(host):
 
 def upload(host, image, auth, force):
     h, p = split_host(host)
-    c = http.client.HTTPConnection(h, p, timeout=60)
+    c = http.client.HTTPConnection(h, p, timeout=600)
     c.putrequest("POST", "/api/ota" + ("?force=1" if force else ""))
     c.putheader("Content-Type", "application/octet-stream")
     c.putheader("Content-Length", str(len(image)))
@@ -96,7 +97,8 @@ def main():
     a = ap.parse_args()
 
     image = open(a.image, "rb").read()
-    d = app_desc(image)
+    # A gzipped image (.bin.gz) goes up as it is; the device unpacks it (0.3.1+).
+    d = app_desc(gzip.decompress(image) if image[:2] == b"\x1f\x8b" else image)
     if d is None:
         sys.exit(f"{a.image}: not an ESP32 application image")
     print(f"image: {d['project']} {d['version']} ({len(image)} bytes)")
