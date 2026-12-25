@@ -811,3 +811,18 @@ boot logo, all screensaver previews).
 - Not run: the probe build (PROBE=1) with the EXT_RAM blob; the updater's .gz download (needs a
   published release).
 - 0.3.1 published and installed on the unit 2026-12-24 via the updater (plain .bin, as 0.2.45 can't unpack .gz; miio_fw1, 0.2.45 kept in miio_fw2): healthy, HomeKit paired (chip), BT proxy client back, 134 KB internal free, slot 1,662,928 / 1,966,080.
+
+### 0.3.2 (2026-12-24): second game, light colours, no 7 s hold
+
+- `ui/ball.c`: Bounce Ball. Paddle centre = raw strip position (touch_last: 0xE1 left end ..
+  0x09 right end) mapped onto the width, smoothed (1 - e^-30dt); exit angle from the hit
+  offset (±60°); 8x4 bricks, 3 lives, faster walls and a narrower paddle per level; best in NVS
+  `ball_best`. Leave = long press in the middle on the start/end screens (as Robo Run).
+  Host run (scripted player) cleared 4 walls; a still paddle loses 3 balls -> game over.
+- Status light: purple on the Settings page and in the menu (CO2 alert still wins); rainbow
+  (hue round every 3 s) while an update installs, replacing stock's white. Games return when
+  an update starts (`ui_updating()`), so the update screen and rainbow show.
+- The 7 s hold at an end no longer starts Wi-Fi setup (Settings -> Network -> Wi-Fi setup does).
+- Emulator: Settings page 24,0,74 (purple), menu purple, Temp blue, Tiles green; rainbow
+  sampled through the full hue range during a .gz upload; game -> update screen mid-game;
+  paddle follows drags to both edges.

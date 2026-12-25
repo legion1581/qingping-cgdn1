@@ -52,7 +52,7 @@ enum {
   C_BRIGHT, C_FONT, C_UNITS, C_SAVERSTYLE, C_SAVERAFTER, C_BIGTILE, C_ROTATE_S, C_LEDLEVEL,
   C_CO2AT, C_NIGHTMODE, C_SCREENOFF, C_POWEROFF,
   // actions
-  A_WIFISETUP, A_RESTART, A_CONFIRM, A_GAME_RUN,
+  A_WIFISETUP, A_RESTART, A_CONFIRM, A_GAME_RUN, A_GAME_BALL,
   // read-only lines
   I_NIGHTHOURS, I_WIFI, I_SIGNAL, I_IP, I_HOST, I_HKSTATE, I_HKCODE, I_BATTERY, I_POWER,
   I_NAME, I_FIRMWARE, I_UPTIME, I_MEMORY, I_CONFIRM,
@@ -71,7 +71,7 @@ static const row_t ROW[ID_COUNT] = {
     [M_NIGHT] = {T_SUB, "Night mode"},       [M_NETWORK] = {T_SUB, "Network"},
     [M_HOMEKIT] = {T_SUB, "HomeKit"},        [M_BATTERY] = {T_SUB, "Battery"},
     [M_ABOUT] = {T_SUB, "About"},            [M_CONFIRM] = {T_SUB, "Restart?"},
-    [M_GAMES] = {T_SUB, "Games"},            [A_GAME_RUN] = {T_ACTION, "Robo Run"},
+    [M_GAMES] = {T_SUB, "Games"},            [A_GAME_RUN] = {T_ACTION, "Robo Run"}, [A_GAME_BALL] = {T_ACTION, "Bounce Ball"},
     [S_SAVER] = {T_TOGGLE, "Screensaver"},   [S_WEATHER] = {T_TOGGLE, "Weather page"},
     [S_CLOCK] = {T_TOGGLE, "Clock page"},    [S_CLOCK24] = {T_TOGGLE, "24-hour clock"},
     [S_ROTATE] = {T_TOGGLE, "Turn pages"},   [S_LED] = {T_TOGGLE, "Light"},
@@ -97,7 +97,7 @@ static const row_t ROW[ID_COUNT] = {
 };
 
 static const uint8_t L_MAIN[] = {M_DISPLAY, M_PAGES, M_LIGHT, M_NIGHT, M_NETWORK, M_HOMEKIT, M_BATTERY, M_GAMES, M_ABOUT, BACK, 0xFF};
-static const uint8_t L_GAMES[] = {A_GAME_RUN, BACK, 0xFF};
+static const uint8_t L_GAMES[] = {A_GAME_RUN, A_GAME_BALL, BACK, 0xFF};
 static const uint8_t L_DISPLAY[] = {C_BRIGHT, C_FONT, C_UNITS, S_SAVER, C_SAVERSTYLE, C_SAVERAFTER, BACK, 0xFF};
 static const uint8_t L_PAGES[] = {C_BIGTILE, S_WEATHER, S_CLOCK, S_CLOCK24, S_ROTATE, C_ROTATE_S, BACK, 0xFF};
 static const uint8_t L_LIGHT[] = {S_LED, C_LEDLEVEL, S_CO2ALERT, C_CO2AT, BACK, 0xFF};
@@ -457,8 +457,8 @@ static void draw_row(int id, int y, bool sel, int right) {
       break;
     }
     case T_ACTION:
-      if (id == A_GAME_RUN) {
-        snprintf(v, sizeof v, "best %d", game_run_best());
+      if (id == A_GAME_RUN || id == A_GAME_BALL) {
+        snprintf(v, sizeof v, "best %d", id == A_GAME_RUN ? game_run_best() : game_ball_best());
         gfx_text(&font_small, right, ty, v, fg, GFX_RIGHT);
       }
       break;
@@ -665,6 +665,7 @@ menu_result_t menu_key(menu_key_t k) {
     case T_ACTION:
       if (id == A_WIFISETUP) return MENU_WIFI_SETUP;
       if (id == A_GAME_RUN) return MENU_GAME;
+      if (id == A_GAME_BALL) return MENU_GAME_BALL;
       if (id == A_RESTART) {
         s_confirm = A_RESTART;
         enter(M_CONFIRM);

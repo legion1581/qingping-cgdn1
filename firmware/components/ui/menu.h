@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 typedef enum { MENU_NEXT, MENU_PREV, MENU_OK, MENU_BACK } menu_key_t;
-typedef enum { MENU_STAY, MENU_CLOSED, MENU_WIFI_SETUP, MENU_RESTART, MENU_GAME } menu_result_t;
+typedef enum { MENU_STAY, MENU_CLOSED, MENU_WIFI_SETUP, MENU_RESTART, MENU_GAME, MENU_GAME_BALL } menu_result_t;
 
 // Buffers (GFX_BYTES each) for the animations and the function that puts a frame on the panel.
 void menu_init(uint8_t *a, uint8_t *b, uint8_t *frame, void (*show)(const uint8_t *fb));

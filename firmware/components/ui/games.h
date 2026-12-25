@@ -3,11 +3,20 @@
 // strip for a minute, then returns.
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+
+// True while a firmware update installs (ui.c): a game then steps aside for the update screen.
+bool ui_updating(void);
 
 // Robo Run: a robot runs along the ground; a touch anywhere jumps (hold for a higher jump) over
 // crates and under drones. It speeds up as it goes; the best score is kept.
 void game_run(QueueHandle_t touch_q, uint8_t *fb, void (*show)(const uint8_t *fb));
 int game_run_best(void);
+
+// Bounce Ball: knock out a wall of bricks with a ball; the paddle at the bottom follows the
+// finger along the strip. Three balls; each cleared wall brings a faster one.
+void game_ball(QueueHandle_t touch_q, uint8_t *fb, void (*show)(const uint8_t *fb));
+int game_ball_best(void);

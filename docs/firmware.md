@@ -4,11 +4,13 @@
 
 - Pages: PM2.5, PM10, CO₂, temperature, humidity; optional weather (Open-Meteo) and clock pages.
 - Drag along the strip and the page follows your finger; tap an end to turn the page.
-- Long press in the middle: device address and HomeKit code. Hold an end 7 s: Wi-Fi setup mode
-  (access point `AirMonitor-XXXX`, page at http://192.168.4.1).
-- Status light in the level colour of the page shown; CO₂ alert flashes it red.
+- Long press in the middle (or a tap on the Settings page): the settings menu, with About,
+  Network (incl. Wi-Fi setup: access point `AirMonitor-XXXX`, page at http://192.168.4.1) and
+  Games (Robo Run, Bounce Ball).
+- Status light in the level colour of the page shown; purple on the Settings page and in the
+  menu; CO₂ alert flashes it red; it cycles through the rainbow while an update installs.
 - Number fonts: Classic (outlined), Bold, Mono, Segment, Dots.
-- Screensavers: Bounce, Cycle, Overview, Stars, Still, Clock.
+- Screensavers: Bounce, Cycle, Stars, Still, Clock.
 - Pages can turn by themselves; night mode dims or switches off the screen and the light.
 - On battery the screen goes off after 10 minutes idle; hold the button 2 s to power off.
 

@@ -14,8 +14,8 @@
 //     ends it;
 //   - on battery the display goes off after `display_off_s` idle.
 // Firmware update (web page or network push): stock's update screen (arrow, bar in 10 % steps)
-// with the status light white, until the device restarts or the upload fails.
-// Holding either end for 7 s (stock's network-reset gesture) starts Wi-Fi setup mode.
+// with the status light cycling through the rainbow, until the device restarts or the upload
+// fails. Wi-Fi setup mode starts from Settings -> Network -> Wi-Fi setup.
 #include "ui.h"
 
 #include <assert.h>
@@ -217,6 +217,26 @@ static float value_num(metric_t m, const sensors_t *d) {
 
 // --------------------------------------------------------------------------- light
 
+// While an update installs: the hue goes round once every 3 s, at the set brightness.
+static void led_rainbow(void) {
+  if (!settings()->led_on) {
+    board_led(0, 0, 0);
+    return;
+  }
+  float h = (float)(now_ms() % 3000) / 500.0f;  // 0..6, one sextant per colour pair
+  float x = h - (int)h, k = 255.0f * settings()->led_level / 100.0f;
+  float r, g, b;
+  switch ((int)h) {
+    case 0: r = 1, g = x, b = 0; break;
+    case 1: r = 1 - x, g = 1, b = 0; break;
+    case 2: r = 0, g = 1, b = x; break;
+    case 3: r = 0, g = 1 - x, b = 1; break;
+    case 4: r = x, g = 0, b = 1; break;
+    default: r = 1, g = 0, b = 1 - x; break;
+  }
+  board_led((uint8_t)(r * k), (uint8_t)(g * k), (uint8_t)(b * k));
+}
+
 static void update_led(const sensors_t *d) {
   if (!s_display_on || !settings()->led_on) {
     board_led(0, 0, 0);
@@ -224,8 +244,7 @@ static void update_led(const sensors_t *d) {
   }
   led_colour_t c;
   if (s_ota >= 0) {
-    float k = 255.0f * settings()->led_level / 100.0f * 0.5f;  // stock: white, half duty
-    board_led((uint8_t)k, (uint8_t)k, (uint8_t)k);
+    led_rainbow();
     return;
   }
   if (s_identify > 0) {
@@ -234,6 +253,8 @@ static void update_led(const sensors_t *d) {
     c = LED_OFF;
   } else if (settings()->co2_alert_on && d->co2_alert) {
     c = (now_ms() / 500) & 1 ? LED_RED : LED_OFF;  // CO2 alert: flashing red on every page
+  } else if (s_overlay == OVL_MENU || s_page == PAGE_SETTINGS) {
+    c = LED_PURPLE;  // the settings page and menu: no reading to show
   } else if (!value_ok(page_metric(s_page), d)) {
     c = (now_ms() / 500) & 1 ? LED_ORANGE_BLINK : LED_OFF;  // stock: orange blinking, no data
   } else {
@@ -754,8 +775,9 @@ static void menu_result(menu_result_t r) {
     setup_mode();
   } else if (r == MENU_RESTART) {
     restart_now();
-  } else if (r == MENU_GAME) {
-    game_run(s_touch_q, s_page_a, show);  // until the player leaves; then back to the list
+  } else if (r == MENU_GAME || r == MENU_GAME_BALL) {
+    // until the player leaves; then back to the list
+    (r == MENU_GAME ? game_run : game_ball)(s_touch_q, s_page_a, show);
     s_last_input = now_ms();
     s_overlay_until = now_ms() + MENU_MS;
     refresh();
@@ -802,13 +824,7 @@ static void menu_touch(const touch_event_t *e) {
 }
 
 static void handle_touch(const touch_event_t *e) {
-  if (e->kind == TOUCH_HOLD) {
-    if (e->zone != 1) {  // either end, as stock's network reset
-      if (s_overlay == OVL_MENU) menu_hide(false);
-      setup_mode();
-    }
-    return;
-  }
+  if (e->kind == TOUCH_HOLD) return;  // Wi-Fi setup is in the menu now
   if (wake()) {
     return;
   }
@@ -894,6 +910,10 @@ uint32_t ui_loop_count(void) {
   return s_loops;
 }
 
+bool ui_updating(void) {
+  return s_ota >= 0;
+}
+
 void ui_ota_progress(int pct) {
   s_ota = pct > 100 ? 100 : pct;
 }
@@ -966,6 +986,7 @@ void ui_run(QueueHandle_t touch_q) {
       handle_touch(&e);
     }
     if (updating) {
+      led_rainbow();
       continue;  // stock: the update screen ignores the strip and the button
     }
     poll_button();

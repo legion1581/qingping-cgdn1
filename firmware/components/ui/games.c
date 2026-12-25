@@ -156,7 +156,7 @@ void game_run(QueueHandle_t q, uint8_t *fb, void (*show)(const uint8_t *fb)) {
         return;
       }
     }
-    if (st != PLAY && now - t_input > IDLE_MS * 1000LL) return;
+    if ((st != PLAY && now - t_input > IDLE_MS * 1000LL) || ui_updating()) return;
 
     if (st != PLAY) press = false;  // a run starts on a tap (released), not on touch-down
     if (tap && st == READY) {
