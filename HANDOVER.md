@@ -694,3 +694,4 @@ boot logo, all screensaver previews).
   click = `#update` (Status tab, scrolled to Software Update, again after the task table loads).
   Phones: uptime hidden while the pill shows.
 - Home Assistant (TrueNAS) runs the unit as an ESPHome Bluetooth proxy since 2026-12-24.
+- Installed on the unit 2026-12-24 from the release (miio_fw1; 0.2.35 kept in miio_fw2); boot guard healthy, HA proxy reconnected, 135 KB internal free.
