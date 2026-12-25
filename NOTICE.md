@@ -8,6 +8,7 @@
 | Inter Display glyphs (clock and Overview numbers), rendered to bitmaps | `firmware/components/gfx/fonts.c` | SIL Open Font License 1.1, © The Inter Project Authors |
 | DejaVu Sans Condensed Bold glyphs (Bold number font, "%" of Segment and Dots) | `firmware/components/stockui/digit_fonts.c` | Bitstream Vera / DejaVu fonts licence |
 | Noto Sans Mono Bold glyphs (Mono number font) | `firmware/components/stockui/digit_fonts.c` | SIL Open Font License 1.1, © Google |
+| QR Code generator by Project Nayuki, unchanged (setup code on the screen) | `firmware/components/qrcode/` | MIT, © Project Nayuki |
 | QEMU board models and fixes over Espressif QEMU | `sim/qemu/overlay/` | GPL-2.0-or-later |
 | Wi-Fi emulation from lcgamboa/qemu (`picsimlab-esp32`), based on a159x36/qemu | `sim/qemu/overlay/hw/misc/esp32_*` | GPL-2.0-or-later |
 | BlueZ `btvirt` (downloaded by `tools/btvirt.sh`, not in this repository) | — | GPL-2.0-or-later |

@@ -33,6 +33,7 @@
 #include "esp_partition.h"
 #include "esp_system.h"
 #include "esp_wifi.h"
+#include "esp_wps.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
 #include "freertos/queue.h"
@@ -191,6 +192,9 @@ FWD0(s_radioq, esp_err_t, esp_wifi_scan_stop)
 FWD1(s_radioq, esp_err_t, esp_wifi_scan_get_ap_num, uint16_t *)
 FWD2(s_radioq, esp_err_t, esp_wifi_scan_get_ap_records, uint16_t *, wifi_ap_record_t *)
 FWD1(s_radioq, esp_err_t, esp_wifi_sta_get_ap_info, wifi_ap_record_t *)
+FWD1(s_radioq, esp_err_t, esp_wifi_wps_enable, const esp_wps_config_t *)
+FWD1(s_radioq, esp_err_t, esp_wifi_wps_start, int)
+FWD0(s_radioq, esp_err_t, esp_wifi_wps_disable)
 
 // ------------------------------------------------------------------ Bluetooth (VHCI)
 // (The emulator build replaces the controller with pvhci_sim.c, which wraps these itself.)

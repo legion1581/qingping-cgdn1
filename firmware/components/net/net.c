@@ -3,6 +3,7 @@
 
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "esp_event.h"
 #include "esp_log.h"
@@ -10,6 +11,7 @@
 #include "esp_netif_sntp.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
+#include "esp_wps.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -26,12 +28,30 @@ static esp_netif_t *s_sta, *s_ap;
 static SemaphoreHandle_t s_lock;
 static volatile bool s_up, s_ap_on, s_setup_forced, s_started, s_connecting;
 static char s_ip[16];
+static volatile uint8_t s_ap_clients;
 static volatile int8_t s_rssi;  // refreshed each second by the supervisor (net_status callers stay out of the Wi-Fi driver)
 static char s_host[40];
 static char s_ap_ssid[33];
 static int64_t s_last_up_ms;
 static TaskHandle_t s_dns_task;
 static TaskHandle_t s_sup_task;  // net_setup_mode() wakes it to apply the mode
+
+// Joining another network from the screen (net_try / net_wps_start): tried with its own
+// credentials; saved only once it connects, otherwise the saved network comes back.
+#define TRY_MS 25000
+#define WPS_MS 120000
+static volatile int s_try;  // net_try_t
+static volatile bool s_restore;  // the supervisor puts the saved network back
+static char s_try_ssid[33], s_try_pass[65];
+static int64_t s_try_until;
+static volatile int s_try_fails;
+static volatile uint16_t s_try_reason;  // last disconnect reason while trying
+static int s_backoff_s = 2;
+static int64_t s_next_try;
+
+static const char *cur_ssid(void) {
+  return s_try == NET_TRY_BUSY ? s_try_ssid : settings()->ssid;
+}
 
 static int64_t now_ms(void) {
   return esp_timer_get_time() / 1000;
@@ -87,8 +107,10 @@ static void dns_task(void *arg) {
 // --------------------------------------------------------------------- modes
 
 static void apply_mode(void) {
-  const settings_t *c = settings();
-  bool have_net = c->ssid[0] != 0;
+  if (s_try == NET_TRY_WPS) {
+    return;  // WPS runs in station mode alone
+  }
+  bool have_net = cur_ssid()[0] != 0;
   bool want_ap = s_setup_forced || !have_net ||
                  (!s_up && now_ms() - s_last_up_ms > SETUP_FALLBACK_S * 1000LL);
   wifi_mode_t mode = want_ap ? (have_net ? WIFI_MODE_APSTA : WIFI_MODE_AP) : WIFI_MODE_STA;
@@ -112,17 +134,19 @@ static void apply_mode(void) {
 
 static void set_sta_config(void) {
   const settings_t *c = settings();
+  bool t = s_try == NET_TRY_BUSY;
+  const char *pass = t ? s_try_pass : c->pass;
   wifi_config_t wc = {0};
-  strlcpy((char *)wc.sta.ssid, c->ssid, sizeof(wc.sta.ssid));
-  strlcpy((char *)wc.sta.password, c->pass, sizeof(wc.sta.password));
-  wc.sta.threshold.authmode = c->pass[0] ? WIFI_AUTH_WPA_PSK : WIFI_AUTH_OPEN;
+  strlcpy((char *)wc.sta.ssid, t ? s_try_ssid : c->ssid, sizeof(wc.sta.ssid));
+  strlcpy((char *)wc.sta.password, pass, sizeof(wc.sta.password));
+  wc.sta.threshold.authmode = pass[0] ? WIFI_AUTH_WPA_PSK : WIFI_AUTH_OPEN;
   wc.sta.pmf_cfg.capable = true;
   esp_wifi_set_config(WIFI_IF_STA, &wc);
 }
 
 static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
   if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
-    if (settings()->ssid[0]) {
+    if (cur_ssid()[0]) {
       s_connecting = esp_wifi_connect() == ESP_OK;
     }
   } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
@@ -130,35 +154,111 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
     bool was = s_up;
     s_up = false;
     s_ip[0] = 0;
+    uint16_t why = ((const wifi_event_sta_disconnected_t *)data)->reason;
+    if (s_try == NET_TRY_BUSY && why != WIFI_REASON_ASSOC_LEAVE) {  // not our own disconnect
+      s_try_reason = why;
+      s_try_fails++;
+      ESP_LOGI(TAG, "joining %s: reason %u", s_try_ssid, s_try_reason);
+    }
     if (was) {
-      ESP_LOGW(TAG, "disconnected from %s", settings()->ssid);
+      ESP_LOGW(TAG, "disconnected from %s", cur_ssid());
       s_last_up_ms = now_ms();  // the fallback timer counts from losing the network
     }
+  } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_WPS_ER_SUCCESS && s_try == NET_TRY_WPS) {
+    // Runs in the event task (internal stack): the driver calls are made here directly.
+    const wifi_event_sta_wps_er_success_t *e = data;
+    if (e && e->ap_cred_cnt) {
+      memcpy(s_try_ssid, e->ap_cred[0].ssid, 32);
+      s_try_ssid[32] = 0;
+      memcpy(s_try_pass, e->ap_cred[0].passphrase, 64);
+      s_try_pass[64] = 0;
+    } else {
+      wifi_config_t wc;
+      esp_wifi_get_config(WIFI_IF_STA, &wc);
+      memcpy(s_try_ssid, wc.sta.ssid, 32);
+      s_try_ssid[32] = 0;
+      memcpy(s_try_pass, wc.sta.password, 64);
+      s_try_pass[64] = 0;
+    }
+    esp_wifi_wps_disable();
+    ESP_LOGI(TAG, "wps: got the network %s", s_try_ssid);
+    s_try_fails = 0;
+    s_try_until = now_ms() + TRY_MS;
+    s_try = NET_TRY_BUSY;
+    set_sta_config();
+    s_connecting = esp_wifi_connect() == ESP_OK;
+  } else if (base == WIFI_EVENT && s_try == NET_TRY_WPS &&
+             (id == WIFI_EVENT_STA_WPS_ER_FAILED || id == WIFI_EVENT_STA_WPS_ER_TIMEOUT ||
+              id == WIFI_EVENT_STA_WPS_ER_PBC_OVERLAP)) {
+    esp_wifi_wps_disable();
+    s_try_reason = id == WIFI_EVENT_STA_WPS_ER_TIMEOUT ? NET_WPS_TIMEOUT
+                   : id == WIFI_EVENT_STA_WPS_ER_PBC_OVERLAP ? NET_WPS_OVERLAP : NET_WPS_FAILED;
+    ESP_LOGW(TAG, "wps: %s", id == WIFI_EVENT_STA_WPS_ER_TIMEOUT ? "no router answered" :
+                                 id == WIFI_EVENT_STA_WPS_ER_PBC_OVERLAP ? "more than one router" : "failed");
+    s_try = NET_TRY_FAIL;
+    s_restore = true;
   } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
     const ip_event_got_ip_t *e = data;
     snprintf(s_ip, sizeof(s_ip), IPSTR, IP2STR(&e->ip_info.ip));
     s_up = true;
     s_connecting = false;
     s_last_up_ms = now_ms();
-    ESP_LOGI(TAG, "connected to %s, ip %s", settings()->ssid, s_ip);
+    ESP_LOGI(TAG, "connected to %s, ip %s", cur_ssid(), s_ip);
   } else if (base == WIFI_EVENT && id == WIFI_EVENT_AP_STACONNECTED) {
+    s_ap_clients++;
     ESP_LOGI(TAG, "a client joined the setup access point");
+  } else if (base == WIFI_EVENT && id == WIFI_EVENT_AP_STADISCONNECTED) {
+    if (s_ap_clients) s_ap_clients--;
+  } else if (base == WIFI_EVENT && id == WIFI_EVENT_AP_STOP) {
+    s_ap_clients = 0;
   }
 }
 
 // Retries the station with a backoff and switches the setup AP on and off.
+static void back_to_saved(void) {
+  esp_wifi_disconnect();
+  s_connecting = false;
+  s_up = false;
+  s_ip[0] = 0;
+  s_last_up_ms = now_ms();
+  s_backoff_s = 2;
+  s_next_try = 0;
+  set_sta_config();
+}
+
 static void supervisor_task(void *arg) {
-  int backoff_s = 2;
-  int64_t next_try = 0;
   for (;;) {
     ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000));
     xSemaphoreTake(s_lock, portMAX_DELAY);
+    if (s_try == NET_TRY_BUSY && s_up) {  // the new network works: keep it
+      settings_t *c = settings();
+      strlcpy(c->ssid, s_try_ssid, sizeof(c->ssid));
+      strlcpy(c->pass, s_try_pass, sizeof(c->pass));
+      s_try = NET_TRY_OK;
+      settings_save();
+      s_setup_forced = false;
+      ESP_LOGI(TAG, "saved the network %s", c->ssid);
+    } else if (s_try == NET_TRY_BUSY && (now_ms() > s_try_until || s_try_fails >= 3)) {
+      ESP_LOGW(TAG, "could not join %s (reason %u): back to %s", s_try_ssid, s_try_reason,
+               settings()->ssid[0] ? settings()->ssid : "the setup access point");
+      s_try = NET_TRY_FAIL;
+      s_restore = true;
+    } else if (s_try == NET_TRY_WPS && now_ms() > s_try_until + 5000) {
+      esp_wifi_wps_disable();  // the driver's own timeout should have come first
+      s_try_reason = NET_WPS_TIMEOUT;
+      s_try = NET_TRY_FAIL;
+      s_restore = true;
+    }
+    if (s_restore) {
+      s_restore = false;
+      back_to_saved();
+    }
     if (s_up) {
-      backoff_s = 2;
-    } else if (settings()->ssid[0] && !s_connecting && now_ms() >= next_try) {
+      s_backoff_s = 2;
+    } else if (s_try != NET_TRY_WPS && cur_ssid()[0] && !s_connecting && now_ms() >= s_next_try) {
       s_connecting = esp_wifi_connect() == ESP_OK;  // one attempt at a time
-      next_try = now_ms() + backoff_s * 1000LL;
-      backoff_s = backoff_s < 30 ? backoff_s * 2 : 30;
+      s_next_try = now_ms() + s_backoff_s * 1000LL;
+      s_backoff_s = s_backoff_s < 30 ? s_backoff_s * 2 : 30;
     }
     apply_mode();
     wifi_ap_record_t ap;
@@ -222,8 +322,94 @@ void net_start(void) {
   }
 }
 
+// Ends a try or WPS (lock held): the saved network comes back.
+static void net_try_cancel_locked(void) {
+  if (s_try == NET_TRY_WPS) {
+    esp_wifi_wps_disable();
+  }
+  if (s_try == NET_TRY_BUSY || s_try == NET_TRY_WPS) {
+    s_try = NET_TRY_IDLE;
+    back_to_saved();
+    apply_mode();
+  }
+}
+
+void net_try(const char *ssid, const char *pass) {
+  xSemaphoreTake(s_lock, portMAX_DELAY);
+  net_try_cancel_locked();
+  strlcpy(s_try_ssid, ssid, sizeof(s_try_ssid));
+  strlcpy(s_try_pass, pass ? pass : "", sizeof(s_try_pass));
+  s_try_fails = 0;
+  s_try_reason = 0;
+  s_try_until = now_ms() + TRY_MS;
+  s_try = NET_TRY_BUSY;
+  ESP_LOGI(TAG, "trying %s", s_try_ssid);
+  back_to_saved();  // with the try set, this sets the new network
+  apply_mode();
+  s_connecting = esp_wifi_connect() == ESP_OK;
+  xSemaphoreGive(s_lock);
+}
+
+esp_err_t net_wps_start(void) {
+  xSemaphoreTake(s_lock, portMAX_DELAY);
+  net_try_cancel_locked();
+  esp_wifi_disconnect();
+  s_connecting = false;
+  s_up = false;
+  s_ip[0] = 0;
+  s_try = NET_TRY_WPS;  // apply_mode leaves the mode alone from here
+  s_try_reason = 0;
+  s_try_until = now_ms() + WPS_MS;
+  s_ap_on = false;      // WPS needs the station alone (the captive DNS task ends with it)
+  esp_wifi_set_mode(WIFI_MODE_STA);
+  esp_wps_config_t cfg = WPS_CONFIG_INIT_DEFAULT(WPS_TYPE_PBC);
+  esp_err_t err = esp_wifi_wps_enable(&cfg);
+  if (err == ESP_OK) {
+    err = esp_wifi_wps_start(0);
+  }
+  if (err != ESP_OK) {
+    ESP_LOGW(TAG, "wps: %s", esp_err_to_name(err));
+    esp_wifi_wps_disable();
+    s_try_reason = NET_WPS_FAILED;
+    s_try = NET_TRY_FAIL;
+    back_to_saved();
+    apply_mode();
+  } else {
+    ESP_LOGI(TAG, "wps: waiting for the router's button");
+  }
+  xSemaphoreGive(s_lock);
+  return err;
+}
+
+void net_try_cancel(void) {
+  xSemaphoreTake(s_lock, portMAX_DELAY);
+  net_try_cancel_locked();
+  s_try = NET_TRY_IDLE;
+  xSemaphoreGive(s_lock);
+}
+
+void net_try_done(void) {
+  if (s_try == NET_TRY_OK || s_try == NET_TRY_FAIL) {
+    s_try = NET_TRY_IDLE;
+  }
+}
+
+net_try_t net_try_state(uint16_t *reason) {
+  if (reason) {
+    *reason = s_try_reason;
+  }
+  return (net_try_t)s_try;
+}
+
+const char *net_try_ssid(void) {
+  return s_try_ssid;
+}
+
 void net_reconnect(void) {
   xSemaphoreTake(s_lock, portMAX_DELAY);
+  if (s_try == NET_TRY_BUSY || s_try == NET_TRY_WPS) {
+    net_try_cancel_locked();
+  }
   esp_wifi_disconnect();
   s_connecting = false;
   s_up = false;
@@ -255,6 +441,7 @@ void net_status(net_status_t *o) {
   strlcpy(o->ap_ssid, s_ap_ssid, sizeof(o->ap_ssid));
   strlcpy(o->host, s_host, sizeof(o->host));
   o->rssi = s_up ? s_rssi : 0;
+  o->ap_clients = s_ap_on ? s_ap_clients : 0;
 }
 
 bool net_up(void) {
@@ -281,10 +468,13 @@ static void json_str(char *dst, size_t len, const char *s) {
   dst[o] = 0;
 }
 
-esp_err_t net_scan_json(char *buf, size_t len) {
-  if (!s_started) {
+// A blocking scan into recs (n in: room, out: found). Holds the lock so the supervisor does not
+// start a connection meanwhile (the driver refuses to scan while the station is connecting).
+static esp_err_t scan(wifi_ap_record_t *recs, uint16_t *n) {
+  if (!s_started || s_try == NET_TRY_WPS) {
     return ESP_ERR_INVALID_STATE;
   }
+  xSemaphoreTake(s_lock, portMAX_DELAY);
   wifi_mode_t mode;
   esp_wifi_get_mode(&mode);
   if (mode == WIFI_MODE_AP) {
@@ -292,12 +482,72 @@ esp_err_t net_scan_json(char *buf, size_t len) {
   }
   wifi_scan_config_t sc = {0};
   esp_err_t err = esp_wifi_scan_start(&sc, true);
+  if (err == ESP_ERR_WIFI_STATE && !s_up) {  // mid-connect: stop that attempt, scan, retry later
+    esp_wifi_disconnect();
+    s_connecting = false;
+    err = esp_wifi_scan_start(&sc, true);
+  }
+  if (err == ESP_OK) {
+    esp_wifi_scan_get_ap_records(n, recs);
+  } else {
+    *n = 0;
+  }
+  xSemaphoreGive(s_lock);
+  return err;
+}
+
+int net_scan(net_ap_t *out, int max) {
+  uint16_t n = 20;
+  wifi_ap_record_t *recs = malloc(n * sizeof(*recs));
+  if (!recs) {
+    return -1;
+  }
+  if (scan(recs, &n) != ESP_OK) {
+    free(recs);
+    return -1;
+  }
+  int k = 0;
+  for (int i = 0; i < n; i++) {
+    const char *s = (const char *)recs[i].ssid;
+    if (!s[0]) {
+      continue;  // hidden
+    }
+    int j = 0;
+    while (j < k && strcmp(out[j].ssid, s)) j++;
+    if (j < k) {  // the same network from another access point: keep the stronger
+      if (recs[i].rssi > out[j].rssi) out[j].rssi = recs[i].rssi;
+      continue;
+    }
+    if (k == max) {
+      continue;
+    }
+    strlcpy(out[k].ssid, s, sizeof(out[k].ssid));
+    out[k].rssi = recs[i].rssi;
+    out[k].secure = recs[i].authmode != WIFI_AUTH_OPEN;
+    k++;
+  }
+  free(recs);
+  for (int i = 1; i < k; i++) {  // strongest first
+    for (int j = i; j > 0 && out[j].rssi > out[j - 1].rssi; j--) {
+      net_ap_t t = out[j];
+      out[j] = out[j - 1];
+      out[j - 1] = t;
+    }
+  }
+  return k;
+}
+
+esp_err_t net_scan_json(char *buf, size_t len) {
+  uint16_t n = 20;
+  wifi_ap_record_t *recs = malloc(n * sizeof(*recs));
+  if (!recs) {
+    return ESP_ERR_NO_MEM;
+  }
+  esp_err_t err = scan(recs, &n);
   if (err != ESP_OK) {
+    free(recs);
     return err;
   }
-  uint16_t n = 20;
-  wifi_ap_record_t recs[20];
-  esp_wifi_scan_get_ap_records(&n, recs);
   size_t o = snprintf(buf, len, "[");
   for (int i = 0; i < n && o + 96 < len; i++) {
     char ssid[70];
@@ -309,5 +559,6 @@ esp_err_t net_scan_json(char *buf, size_t len) {
                   ssid, recs[i].rssi, recs[i].authmode == WIFI_AUTH_OPEN ? "false" : "true");
   }
   snprintf(buf + o, len - o, "]");
+  free(recs);
   return ESP_OK;
 }

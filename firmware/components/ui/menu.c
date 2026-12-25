@@ -52,7 +52,7 @@ enum {
   C_BRIGHT, C_FONT, C_UNITS, C_SAVERSTYLE, C_SAVERAFTER, C_BIGTILE, C_ROTATE_S, C_LEDLEVEL,
   C_CO2AT, C_NIGHTMODE, C_SCREENOFF, C_POWEROFF,
   // actions
-  A_WIFISETUP, A_RESTART, A_CONFIRM, A_GAME_RUN, A_GAME_BALL,
+  A_WIFISETUP, A_RESTART, A_CONFIRM, A_GAME_RUN, A_GAME_BALL, A_HKQR,
   // read-only lines
   I_NIGHTHOURS, I_WIFI, I_SIGNAL, I_IP, I_HOST, I_HKSTATE, I_HKCODE, I_BATTERY, I_POWER,
   I_NAME, I_FIRMWARE, I_UPTIME, I_MEMORY, I_CONFIRM,
@@ -84,8 +84,8 @@ static const row_t ROW[ID_COUNT] = {
     [C_ROTATE_S] = {T_CHOICE, "Every"},      [C_LEDLEVEL] = {T_CHOICE, "Brightness"},
     [C_CO2AT] = {T_CHOICE, "Alert at"},      [C_NIGHTMODE] = {T_CHOICE, "Screen"},
     [C_SCREENOFF] = {T_CHOICE, "Screen off"}, [C_POWEROFF] = {T_CHOICE, "Switch off"},
-    [A_WIFISETUP] = {T_ACTION, "Wi-Fi setup"}, [A_RESTART] = {T_ACTION, "Restart"},
-    [A_CONFIRM] = {T_ACTION, "Restart now"},
+    [A_WIFISETUP] = {T_SUB, "Join network"}, [A_RESTART] = {T_ACTION, "Restart"},
+    [A_CONFIRM] = {T_ACTION, "Restart now"},  [A_HKQR] = {T_SUB, "Show QR code"},
     [I_NIGHTHOURS] = {T_INFO, "Hours"},      [I_WIFI] = {T_INFO, "Wi-Fi"},
     [I_SIGNAL] = {T_INFO, "Signal"},         [I_IP] = {T_INFO, "Address"},
     [I_HOST] = {T_INFO, "Name"},             [I_HKSTATE] = {T_INFO, "Status"},
@@ -104,6 +104,7 @@ static const uint8_t L_LIGHT[] = {S_LED, C_LEDLEVEL, S_CO2ALERT, C_CO2AT, BACK, 
 static const uint8_t L_NIGHT[] = {S_NIGHT, C_NIGHTMODE, S_NIGHTLED, I_NIGHTHOURS, BACK, 0xFF};
 static const uint8_t L_NETWORK[] = {I_WIFI, I_SIGNAL, I_IP, I_HOST, S_BTPROXY, A_WIFISETUP, BACK, 0xFF};
 static const uint8_t L_HOMEKIT[] = {I_HKSTATE, I_HKCODE, S_HOMEKIT, BACK, 0xFF};
+static const uint8_t L_HOMEKIT_QR[] = {I_HKSTATE, I_HKCODE, A_HKQR, S_HOMEKIT, BACK, 0xFF};  // not paired yet
 static const uint8_t L_BATTERY[] = {I_BATTERY, I_POWER, S_BATSAVER, C_SCREENOFF, C_POWEROFF, BACK, 0xFF};
 static const uint8_t L_ABOUT[] = {I_NAME, I_FIRMWARE, I_UPTIME, I_MEMORY, A_RESTART, BACK, 0xFF};
 static const uint8_t L_CONFIRM[] = {I_CONFIRM, A_CONFIRM, BACK, 0xFF};
@@ -115,7 +116,11 @@ static const uint8_t *list_of(int m) {
     case M_LIGHT: return L_LIGHT;
     case M_NIGHT: return L_NIGHT;
     case M_NETWORK: return L_NETWORK;
-    case M_HOMEKIT: return L_HOMEKIT;
+    case M_HOMEKIT: {
+      hk_status_t hs;
+      hk_status(&hs);
+      return hs.running && !hs.paired && hs.payload[0] ? L_HOMEKIT_QR : L_HOMEKIT;
+    }
     case M_BATTERY: return L_BATTERY;
     case M_ABOUT: return L_ABOUT;
     case M_CONFIRM: return L_CONFIRM;
@@ -530,7 +535,15 @@ static void draw_list(float hl, float scroll) {
   }
 }
 
+// The HomeKit list loses a row once paired: keep the selection inside the list.
+static void clamp_sel(void) {
+  int n = list_len(list_of(CUR.menu));
+  if (CUR.sel >= n) CUR.sel = n - 1;
+  if (CUR.top > CUR.sel) CUR.top = CUR.sel;
+}
+
 void menu_draw(void) {
+  clamp_sel();
   draw_list(s_hl >= 0 ? s_hl : CUR.sel, s_scroll >= 0 ? s_scroll : CUR.top);
 }
 
@@ -635,6 +648,7 @@ static void flip(int id) {
 }
 
 menu_result_t menu_key(menu_key_t k) {
+  clamp_sel();
   const uint8_t *l = list_of(CUR.menu);
   int id = l[CUR.sel];
   switch (k) {
@@ -643,6 +657,8 @@ menu_result_t menu_key(menu_key_t k) {
     case MENU_BACK: return leave() ? MENU_STAY : MENU_CLOSED;
     case MENU_OK: break;
   }
+  if (id == A_WIFISETUP) return MENU_WIFI_SETUP;  // its own screens (wifiui.c)
+  if (id == A_HKQR) return MENU_HK_QR;
   switch (ROW[id].type) {
     case T_SUB: enter(id); break;
     case T_BACK: return leave() ? MENU_STAY : MENU_CLOSED;
@@ -663,7 +679,6 @@ menu_result_t menu_key(menu_key_t k) {
       break;
     }
     case T_ACTION:
-      if (id == A_WIFISETUP) return MENU_WIFI_SETUP;
       if (id == A_GAME_RUN) return MENU_GAME;
       if (id == A_GAME_BALL) return MENU_GAME_BALL;
       if (id == A_RESTART) {

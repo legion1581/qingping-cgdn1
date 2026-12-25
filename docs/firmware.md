@@ -5,8 +5,13 @@
 - Pages: PM2.5, PM10, CO₂, temperature, humidity; optional weather (Open-Meteo) and clock pages.
 - Drag along the strip and the page follows your finger; tap an end to turn the page.
 - Long press in the middle (or a tap on the Settings page): the settings menu, with About,
-  Network (incl. Wi-Fi setup: access point `AirMonitor-XXXX`, page at http://192.168.4.1) and
-  Games (Robo Run, Bounce Ball).
+  Network, HomeKit and Games (Robo Run, Bounce Ball).
+- Network → Join network: the networks around, strongest first. A secure one opens a keyboard
+  on the strip: slide to a character (shown large), lift to type it; the cells at the ends switch
+  the character set, delete, and join. Also "Set up with phone" (a QR code joins the setup access
+  point `AirMonitor-XXXX`, a second opens its page at http://192.168.4.1) and the router's WPS
+  button. The saved network stays until the new one connects; a failed join brings it back.
+- HomeKit → Show QR code (while not paired): the setup QR code and code for the Home app.
 - Status light in the level colour of the page shown; purple on the Settings page and in the
   menu; CO₂ alert flashes it red; it cycles through the rainbow while an update installs.
 - Number fonts: Classic (outlined), Bold, Mono, Segment, Dots.
@@ -24,7 +29,8 @@
 ## HomeKit
 
 - Temperature, humidity, CO₂ (level, peak, alert), air quality (PM2.5 / PM10), battery.
-- Pairs with the code printed on the device (the web page shows the QR code).
+- Pairs with the code printed on the device (the web page shows the QR code, and so does the
+  screen while not paired: Settings → HomeKit → Show QR code).
 - Certified pairing through the board's Apple authentication chip, so no "Uncertified
   Accessory" prompt. `tools/hap_pair_check.py HOST --code CODE` checks it without pairing.
 

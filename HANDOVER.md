@@ -847,3 +847,29 @@ boot logo, all screensaver previews).
 - Emulator, during a .gz upload: 116 LED changes in 6 s in small steps (1,2,3,4,7,10,12,15...)
   vs one jump per 250 ms before.
 - 0.3.4 published and installed on the unit 2026-12-25 via the updater (miio_fw2; 0.3.3 kept in miio_fw1); gz download 1,125,641 bytes; boot guard healthy, HomeKit chip pairing, BT proxy client back, 133 KB internal free (low 115 KB).
+
+### 0.3.5 (2026-12-25): join Wi-Fi from the screen, HomeKit QR on the screen
+- ui/wifiui.c (Settings → Network → Join network, menu result MENU_WIFI_SETUP): scan list
+  (net_scan: one entry per SSID, strongest first, tick on the current one, lock + bars), then
+  - keyboard for secure networks: 16 cells of 10 px across the strip (prev set, 12 characters,
+    next set, delete, done; 8 sets cover printable ASCII). Finger position = touch_last raw
+    0xE1 (left) .. 0x09 (right), ±3 px hysteresis; lifting types the cell from ~40 ms before
+    the lift (the last readings move as the finger leaves). Delete on empty = back; done needs
+    0 or 8+ characters. The password is shown in clear on the screen, never logged.
+  - "Set up with phone": net_setup_mode(true) + QR `WIFI:S:AirMonitor-XXXX;;`, then once a client
+    joins (net_status.ap_clients) a QR of http://192.168.4.1/; done when the page's save makes the
+    station reconnect. The emulator's SoftAP model joins a "client" at once, so there it goes
+    straight to the second QR.
+  - WPS PBC (net_wps_start): station only for its duration (apply_mode holds still), events in
+    the event task (success → try the credentials it got; failed/timeout/overlap → restore).
+    esp_wifi_wps_enable/start/disable added to the radioq wraps.
+- net_try(): the new network is tried with its own credentials (s_try_*, cur_ssid()); saved by
+  the supervisor once it has an IP; after 3 disconnects (own ASSOC_LEAVE ignored) or 25 s the
+  saved network comes back (back_to_saved). Reasons: 15/202/204/2/14 → "Wrong password?",
+  201/210/211 → "Network not found". The old OVL_SETUP overlay and the 10-minute setup screen are gone.
+- Simulator builds (CONFIG_CGDN1_BT_PVHCI) add a made-up secure "Sim WPA" to the list: its join
+  fails with 201, which exercises the keyboard and the fallback.
+- HomeKit → Show QR code (only listed while not paired; menu clamps the selection when the list
+  shrinks): QR of hk_status.payload at 4 px + the code in three groups; leaves once paired.
+- components/qrcode: Project Nayuki's QR Code generator (MIT), unchanged.
+- Release image 1,711,936 B (+36 KB: WPS, QR, screens); ~254 KB free in the slot.

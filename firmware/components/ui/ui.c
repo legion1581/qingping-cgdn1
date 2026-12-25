@@ -36,6 +36,7 @@
 #include "esp_system.h"
 #include "hk.h"
 #include "games.h"
+#include "wifiui.h"
 #include "menu.h"
 #include "levels.h"
 #include "net.h"
@@ -63,7 +64,7 @@ static const char *TAG = "ui";
 #define NIGHT_SHOW_MS 30000    // night mode "screen off": a touch shows it this long
 #define ROTATE_PAUSE_MS 60000  // auto-rotate waits this long after a touch
 
-typedef enum { OVL_NONE, OVL_MENU, OVL_SETUP } overlay_t;
+typedef enum { OVL_NONE, OVL_MENU } overlay_t;
 
 // Screen buffers (10 KB each) live in PSRAM: the panel is fed by the CPU, not DMA (oled.c),
 // and internal RAM is kept for Wi-Fi, Bluetooth and task stacks. ui_buffers() allocates them.
@@ -324,18 +325,6 @@ static void draw_ota(int pct) {
   if (steps) gfx_fill(27, 73, steps * 11, 3, 15);
 }
 
-static void draw_setup(void) {
-  net_status_t n;
-  net_status(&n);
-  gfx_text(&font_medium, GFX_W / 2, 8, "Wi-Fi setup", 15, GFX_CENTER);
-  gfx_text(&font_small, GFX_W / 2, 34, "Join the network", 10, GFX_CENTER);
-  const gfx_font_t *f = gfx_text_width(&font_medium, n.ap_ssid) <= GFX_W - 4 ? &font_medium : &font_small;
-  gfx_text(f, GFX_W / 2, 50, n.ap_ssid, 15, GFX_CENTER);
-  gfx_text(&font_small, GFX_W / 2, 76, "then open", 10, GFX_CENTER);
-  gfx_text(&font_medium, GFX_W / 2, 92, "192.168.4.1", 15, GFX_CENTER);
-  gfx_text(&font_small, GFX_W / 2, 114, "touch to close", 5, GFX_CENTER);
-}
-
 // Night mode window (local time; may wrap past midnight). False while the clock is not set.
 static bool is_night(void) {
   const settings_t *c = settings();
@@ -451,10 +440,6 @@ static void render(int p, uint8_t *fb, bool header, int dx, int dy) {
   }
   if (s_overlay == OVL_MENU) {
     menu_draw();
-    return;
-  }
-  if (s_overlay == OVL_SETUP) {
-    draw_setup();
     return;
   }
   if (header && s_full < 1.0f) {
@@ -733,14 +718,6 @@ static void full_to(float target) {
            (int)((esp_timer_get_time() - t0) / 1000));
 }
 
-static void setup_mode(void) {
-  ESP_LOGI(TAG, "setup mode");
-  net_setup_mode(true);
-  s_overlay = OVL_SETUP;
-  s_overlay_until = now_ms() + 10 * 60 * 1000;
-  refresh();
-}
-
 // Opens the menu, sliding it in over the page from the right.
 static void menu_show(void) {
   memcpy(s_page_b, s_fb, GFX_BYTES);
@@ -781,9 +758,12 @@ static void menu_result(menu_result_t r) {
   s_overlay_until = now_ms() + MENU_MS;
   if (r == MENU_CLOSED) {
     menu_hide(true);
-  } else if (r == MENU_WIFI_SETUP) {
-    menu_hide(false);
-    setup_mode();
+  } else if (r == MENU_WIFI_SETUP || r == MENU_HK_QR) {
+    // then back to the list it came from
+    (r == MENU_HK_QR ? homekit_qr : wifi_join)(s_touch_q, s_page_a, show);
+    s_last_input = now_ms();
+    s_overlay_until = now_ms() + MENU_MS;
+    refresh();
   } else if (r == MENU_RESTART) {
     restart_now();
   } else if (r == MENU_GAME || r == MENU_GAME_BALL) {
@@ -841,12 +821,6 @@ static void handle_touch(const touch_event_t *e) {
   }
   if (s_overlay == OVL_MENU) {
     menu_touch(e);
-    return;
-  }
-  if (s_overlay == OVL_SETUP) {
-    net_setup_mode(false);
-    s_overlay = OVL_NONE;
-    refresh();
     return;
   }
   if (e->kind == TOUCH_LONG && e->zone == 1) {
@@ -1041,13 +1015,7 @@ void ui_run(QueueHandle_t touch_q) {
       go(page_step(1) == PAGE_SETTINGS ? 2 : 1);  // the Settings page is skipped
     }
     if (s_overlay != OVL_NONE && now > s_overlay_until) {
-      if (s_overlay == OVL_SETUP) {
-        net_setup_mode(false);
-        s_overlay = OVL_NONE;
-        refresh();
-      } else {
-        menu_hide(true);
-      }
+      menu_hide(true);
     }
     // idle timers
     int64_t idle = now - s_last_input;
