@@ -31,7 +31,7 @@ def build(tmp):
     exe = os.path.join(tmp, "saver_host")
     srcs = [os.path.join(ROOT, "firmware", "test", "saver_host.c")] + [
         os.path.join(C, p) for p in ("saver/saver.c", "tiles/tiles.c", "stockui/stockui.c", "stockui/stock_assets.c",
-                                     "stockui/digit_fonts.c", "stockui/weather_icons.c", "stockui/boot_logo.c", "gfx/gfx.c", "gfx/fonts.c", "levels/levels.c")]
+                                     "stockui/digit_fonts.c", "stockui/weather_icons.c", "stockui/boot_logo.c", "gfx/gfx.c", "gfx/fonts.c", "gfx/vfont.c", "levels/levels.c")]
     inc = [f"-I{os.path.join(C, d)}" for d in ("gfx", "stockui", "levels", "saver", "tiles")]
     subprocess.run(["gcc", "-std=c11", "-Wall", "-Wextra", "-O2", *inc, *srcs, "-lm", "-o", exe], check=True)
     return exe

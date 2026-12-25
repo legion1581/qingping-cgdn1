@@ -1,7 +1,7 @@
 // Tiles screen: the five readings on one screen, like the Air Monitor 2's air page. One big
 // tile (the selected reading) above a 2 x 2 grid of small ones. Rotating moves every tile one
 // slot along a loop (big -> top-left -> bottom-left -> bottom-right -> top-right -> big for
-// "previous", the reverse for "next"); a tile changes between the big and small size half way.
+// "previous", the reverse for "next"); a tile grows or shrinks smoothly between the sizes.
 // Pure C on gfx (host-compilable for previews and tests).
 #pragma once
 
@@ -16,6 +16,6 @@ typedef struct {
 } tiles_data_t;
 
 // Draws the tiles with metric `sel` in the big tile. While rotating, `dir` is +1 (next: the
-// following reading comes into the big tile) or -1, and `u` the progress 0..1 (already eased);
-// dir 0 draws them at rest.
+// following reading comes into the big tile) or -1, and `u` the progress 0..1, linear: each
+// tile eases its own move inside the turn. dir 0 draws them at rest.
 void tiles_draw(const tiles_data_t *d, int sel, int dir, float u);

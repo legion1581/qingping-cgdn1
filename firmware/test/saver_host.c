@@ -13,7 +13,8 @@
 
 #define BODY_Y 21  // ui.c: the rows that move on a page change
 #define REST 24    // frames a page / the tiles stand still
-#define MOVE 7     // frames of a move (~300 ms at 50 ms)
+#define MOVE 7     // frames of a page move (~300 ms at 50 ms)
+#define TILES_MOVE 9  // frames of a tiles turn (~420 ms)
 
 static float ease(float u) {  // ui.c: ease-in-out cubic
   return u < 0.5f ? 4 * u * u * u : 1 - (2 - 2 * u) * (2 - 2 * u) * (2 - 2 * u) / 2;
@@ -35,8 +36,10 @@ static int theme(int which, FILE *f, const saver_data_t *d) {
   static uint8_t fb[GFX_BYTES], a[GFX_BYTES], b[GFX_BYTES];
   int n = 0;
   for (int k = 0; k < METRIC_COUNT; k++) {
-    for (int i = 0; i < REST + MOVE; i++, n++) {
-      float u = i < REST ? 0.0f : ease((float)(i - REST + 1) / MOVE);
+    int move = which == 100 ? MOVE : TILES_MOVE;
+    for (int i = 0; i < REST + move; i++, n++) {
+      // pages ease the whole move; the tiles get linear progress (each tile eases its own part)
+      float v = (float)(i - REST + 1) / move, u = i < REST ? 0.0f : which == 100 ? ease(v) : v;
       if (which == 100) {  // the next page slides in from the right, the header stays
         page(a, k, d);
         page(b, (k + 1) % METRIC_COUNT, d);

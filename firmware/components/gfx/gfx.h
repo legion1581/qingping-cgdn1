@@ -41,3 +41,10 @@ void gfx_hline(int x, int y, int w, uint8_t level);
 // Draws `s` with its line top at y; returns the width in pixels.
 int gfx_text(const gfx_font_t *f, int x, int y, const char *s, uint8_t level, gfx_align_t align);
 int gfx_text_width(const gfx_font_t *f, const char *s);
+
+// The screen font drawn from its strokes at any scale k >= 1 (1 = font_small, 2 = font_medium;
+// font_ov = 3 and font_ov_big = 5 with 2 px strokes), so text can grow smoothly. `top` is the
+// row of the capitals' top, x the left (GFX_LEFT) or right (GFX_RIGHT) ink edge. Returns the
+// ink width in pixels.
+int gfx_vtext(float x, float top, float k, int stroke, const char *s, uint8_t level, gfx_align_t align);
+int gfx_vtext_width(float k, int stroke, const char *s);

@@ -655,7 +655,7 @@ static void handle_touch(const touch_event_t *e);
 // A tap plays the turn; a swipe drags it with the finger (TILES_TRAVEL touch units = a whole
 // turn) and on release finishes it (past TILES_COMMIT, or a flick) or springs back. Frames are
 // drawn in a buffer in internal RAM while it runs (faster than PSRAM for the per-pixel work).
-#define TILES_MS 300
+#define TILES_MS 420  // each tile eases its own part of the turn (tiles.c)
 #define TILES_TRAVEL 150
 #define TILES_COMMIT 0.35f
 
@@ -682,21 +682,18 @@ static void tiles_frame(const sensors_t *d, int dir, float u) {
   s_anim_frames++;
 }
 
-static float ease_in_out(float v) {
-  return v < 0.5f ? 4 * v * v * v : 1 - (2 - 2 * v) * (2 - 2 * v) * (2 - 2 * v) / 2;
-}
-
 static float ease_out(float v) {
   return 1 - (1 - v) * (1 - v) * (1 - v);
 }
 
-// Plays the turn from u0 to u1 over ms (ease-in-out from rest, ease-out when the finger let go).
+// Plays the turn from u0 to u1 over ms: steady from rest (each tile eases its own move), easing
+// out when the finger let go.
 static void tiles_play(const sensors_t *d, int dir, float u0, float u1, int ms, bool from_rest) {
   const int64_t t0 = esp_timer_get_time();
   for (;;) {
     float v = (float)(esp_timer_get_time() - t0) / (ms * 1000.0f);
     if (v > 1.0f) v = 1.0f;
-    tiles_frame(d, dir, u0 + (u1 - u0) * (from_rest ? ease_in_out(v) : ease_out(v)));
+    tiles_frame(d, dir, u0 + (u1 - u0) * (from_rest ? v : ease_out(v)));
     if (v >= 1.0f) break;
     vTaskDelay(1);
   }

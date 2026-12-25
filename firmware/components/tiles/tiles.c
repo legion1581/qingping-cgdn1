@@ -6,8 +6,8 @@
 //   rows 95..127 bottom-left / bottom-right small tiles
 //   column 79    line between the small tiles
 // A moving tile is an opaque card (it hides what it passes over, no outline) whose rectangle
-// glides from one slot to the other; its text is laid out inside it, in the big layout only
-// while the card is nearly full width. 1 px lines only, as the rest of the screen (1-bit panel).
+// glides from one slot to the other; its text grows or shrinks with it (drawn from the font's
+// strokes at the scale in between). 1 px lines only, as the rest of the screen (1-bit panel).
 #include "tiles.h"
 
 #include <math.h>
@@ -16,8 +16,6 @@
 
 #define LEVEL 15
 #define N METRIC_COUNT
-#define OV_BIG_GAP 6  // font_ov_big / font_ov advance past the last glyph (pixel_font gap)
-#define OV_GAP 4
 
 // Slot rectangles (top-left) in loop order: 0 big, then the small tiles going round.
 static const int SLOT_X[N] = {0, 80, 80, 0, 0};
@@ -39,41 +37,42 @@ static const char *unit_of(metric_t m, bool temp_f) {
   }
 }
 
-// Width of a small tile's name (CO2 with its subscript), so the unit can follow it.
-static int small_name_w(metric_t m) {
-  int w = gfx_text_width(&font_small, name_of(m));
-  return m == METRIC_CO2 ? w + gfx_text_width(&font_small, "2") : w;
-}
-
-// Text in `f` with its capitals starting at row `top` (cap height: small 7, medium 13).
-static int text_top(const gfx_font_t *f, int cap, float x, float top, const char *s, int align) {
-  return gfx_text(f, (int)lroundf(x), (int)lroundf(top) - (f->ascent - cap), s, LEVEL, align);
-}
-
-// A tile drawn in rectangle (x, y, w, h): the big layout (name and unit left, value right in
-// font_ov_big) or the small one (name and unit on top, value below in font_ov).
-static void draw_tile(const tiles_data_t *d, metric_t m, int x, int y, int w, bool big) {
-  const char *name = name_of(m), *unit = unit_of(m, d->temp_f);
-  if (big) {
-    int nw = text_top(&font_medium, 13, x + 6, y + 4, name, GFX_LEFT);
-    if (m == METRIC_CO2) {  // subscript 2: its foot 3 px below the baseline
-      text_top(&font_small, 7, x + 6 + nw, y + 4 + 13 - 7 + 3, "2", GFX_LEFT);
-    }
-    text_top(&font_small, 7, x + 6, y + 22, unit, GFX_LEFT);
-    gfx_text(&font_ov_big, x + w - 5 + OV_BIG_GAP, y + 4, d->text[m], LEVEL, GFX_RIGHT);
-  } else {
-    int nw = text_top(&font_small, 7, x + 5, y + 2, name, GFX_LEFT);
-    if (m == METRIC_CO2) {
-      text_top(&font_small, 7, x + 5 + nw, y + 2 + 3, "2", GFX_LEFT);
-    }
-    text_top(&font_small, 7, x + 5 + small_name_w(m) + 2, y + 2, unit, GFX_LEFT);
-    // right edge as the grid at rest: 4 px in from the line on the left column, 5 px on the right
-    gfx_text(&font_ov, x + w - 5 + (w == 79) + OV_GAP, y + 12, d->text[m], LEVEL, GFX_RIGHT);
-  }
-}
-
 static float lerp(float a, float b, float u) {
   return a + (b - a) * u;
+}
+
+// A tile in rectangle (x, y, w): `t` = 0 is the small layout (name and unit on top in the small
+// font, value below at scale 3), 1 the big one (name at scale 2 with the unit under it, value
+// right at scale 5). In between everything is interpolated and the text drawn from its strokes
+// at the scale in between (gfx_vtext), so a tile moving to the big slot grows smoothly; at t = 0
+// and 1 it is pixel for pixel the bitmap fonts.
+static void draw_tile(const tiles_data_t *d, metric_t m, float x, float y, float w, float t) {
+  const char *name = name_of(m), *unit = unit_of(m, d->temp_f);
+  float k = 1.0f + t;
+  float nx = x + lerp(5.0f, 6.0f, t), ny = y + lerp(2.0f, 4.0f, t);
+  int nw = gfx_vtext(nx, ny, k, 1, name, LEVEL, GFX_LEFT);
+  float gap = t <= 0.0f ? 1.0f : 1.0f + 2.0f * t;  // the font's gap after a glyph at this scale
+  int sw = 0;
+  if (m == METRIC_CO2) {  // subscript 2 (small): its foot 3 px below the baseline
+    sw = gfx_vtext(nx + nw + gap, ny + 6.0f * k + 1.0f - 7.0f + 3.0f, 1.0f, 1, "2", LEVEL, GFX_LEFT) + 1;
+  }
+  // the unit: right of the name at the top (small), under it (big); left out while the tile
+  // changes size (it would cross the value)
+  if (t <= 0.0f || t >= 1.0f) {
+    float ux = t > 0.0f ? x + 6.0f : x + 5.0f + (float)(gfx_vtext_width(1.0f, 1, name) + 1 + sw) + 2.0f;
+    gfx_vtext(ux, y + (t > 0.0f ? 22.0f : 2.0f), 1.0f, 1, unit, LEVEL, GFX_LEFT);
+  }
+  // value right-aligned: 4 px in from the line on the left column, 5 px elsewhere. Beside the
+  // name when the tile is wide enough, else (in the sizes between) it slides under the name.
+  float kv = 3.0f + 2.0f * t;
+  float right = x + w - 5.0f + (t <= 0.0f && w < 79.5f ? 1.0f : 0.0f);
+  float vleft = right - (float)gfx_vtext_width(kv, 2, d->text[m]);
+  float name_right = nx + nw + (sw ? gap + sw : 0.0f), below = ny + 6.0f * k + 1.0f + 3.0f;
+  float room = (vleft - name_right - 4.0f) / 8.0f;  // 0: touching the name, 1: 8 px clear
+  room = room < 0.0f ? 0.0f : room > 1.0f ? 1.0f : room;
+  float vtop = lerp(12.0f, 4.0f, t);
+  if (t > 0.0f && t < 1.0f) vtop = lerp(fmaxf(vtop, below - y), vtop, room);
+  gfx_vtext(right, y + vtop, kv, 2, d->text[m], LEVEL, GFX_RIGHT);
 }
 
 // Slot rectangle: the big tile spans the width; the small ones leave the lines free.
@@ -84,37 +83,83 @@ static void slot_rect(int slot, float r[4]) {
   r[3] = slot == 0 ? 38.0f : 33.0f;
 }
 
+// Smooth start and stop of one card's move inside its window [a, b] of the turn.
+static float window(float u, float a, float b) {
+  float s = (u - a) / (b - a);
+  if (s <= 0.0f) return 0.0f;
+  if (s >= 1.0f) return 1.0f;
+  return s < 0.5f ? 4.0f * s * s * s : 1.0f - (-2.0f * s + 2.0f) * (-2.0f * s + 2.0f) * (-2.0f * s + 2.0f) / 2.0f;
+}
+
+static void rect_lerp(const float a[4], const float b[4], float e, float r[4]) {
+  for (int i = 0; i < 4; i++) r[i] = lerp(a[i], b[i], e);
+}
+
+// The turn is choreographed so the cards make room for each other instead of crossing:
+//   the big tile first shrinks into one half of the top row, then drops into its small slot;
+//   the incoming tile rises into the other half, then (once that half is free) spreads over
+//   the whole top row; each small tile follows just behind the tile whose slot it takes.
+// "next" is drawn here; "previous" is its mirror image (left and right swapped).
+#define HALF_H 38.0f
+static void card_rect(int slot, int in, int dir, float u, float r[4]) {
+  float a[4], b[4], half[4];
+  if (slot == 0) {  // leaving the big slot: to the half on the side of its small slot
+    slot_rect(0, a);
+    slot_rect(((0 - dir) % N + N) % N, b);
+    half[0] = b[0], half[1] = (float)TILES_TOP, half[2] = b[2], half[3] = HALF_H;
+    if (u < 0.45f) rect_lerp(a, half, window(u, 0.0f, 0.45f), r);
+    else rect_lerp(half, b, window(u, 0.45f, 0.85f), r);
+  } else if (slot == in) {  // coming in: up into its half, then across the top row
+    slot_rect(in, a);
+    slot_rect(0, b);
+    half[0] = a[0], half[1] = (float)TILES_TOP, half[2] = a[2], half[3] = HALF_H;
+    if (u < 0.55f) rect_lerp(a, half, window(u, 0.2f, 0.55f), r);
+    else rect_lerp(half, b, window(u, 0.55f, 1.0f), r);
+  } else {  // the j-th small tile behind the incoming one
+    static const float A[N] = {0, 0.2f, 0.3f, 0.35f}, B[N] = {0, 0.65f, 0.75f, 0.85f};
+    int j = (((slot - in) * dir) % N + N) % N;
+    slot_rect(slot, a);
+    slot_rect(((slot - dir) % N + N) % N, b);
+    rect_lerp(a, b, window(u, A[j], B[j]), r);
+  }
+}
+
 void tiles_draw(const tiles_data_t *d, int sel, int dir, float u) {
   if (dir == 0) u = 0.0f;
   bool moving = u > 0.0f && u < 1.0f;
-  gfx_hline(2, 60, GFX_W - 4, LEVEL);
-  gfx_hline(2, 94, GFX_W - 4, LEVEL);
-  gfx_fill(79, 61, 1, GFX_H - 61, LEVEL);
-  // While moving, each tile is an opaque card (no outline) sliding over the others: small-to-small
-  // moves first, then the tile leaving the big slot, the one entering it last (on top).
-  int order[N], n = 0;
-  for (int slot = 1; slot < N; slot++) {
-    if (((slot - dir) % N + N) % N != 0) order[n++] = slot;
+  if (!moving) {  // the grid lines only at rest: while moving, the cards alone make the layout
+    gfx_hline(2, 60, GFX_W - 4, LEVEL);
+    gfx_hline(2, 94, GFX_W - 4, LEVEL);
+    gfx_fill(79, 61, 1, GFX_H - 61, LEVEL);
   }
-  order[n++] = 0;
-  for (int slot = 1; slot < N; slot++) {
-    if (((slot - dir) % N + N) % N == 0) order[n++] = slot;
+  // Stacking while moving, bottom to top: the tile leaving the big slot, then the small tiles
+  // each above the one whose slot it takes (a deck of cards going round), and the tile growing
+  // into the big slot on top of all.
+  int order[N], n = 0;
+  if (dir == 0) {
+    for (int s = 0; s < N; s++) order[n++] = s;
+  } else {
+    int in = dir > 0 ? 1 : N - 1;  // the slot whose tile moves to the big one
+    order[n++] = 0;
+    for (int j = 1; j < N - 1; j++) order[n++] = ((in + dir * j) % N + N) % N;
+    order[n++] = in;
   }
   for (int k = 0; k < N; k++) {
     int slot = order[k];
     metric_t m = (metric_t)((sel + slot) % N);
     // "next" (dir +1): the tile in slot k moves to slot k-1; "previous": to k+1
-    int to = ((slot - dir) % N + N) % N;
-    float ra[4], rb[4];
-    slot_rect(slot, ra);
-    slot_rect(to, rb);
-    int x = (int)lroundf(lerp(ra[0], rb[0], u)), y = (int)lroundf(lerp(ra[1], rb[1], u));
-    int w = (int)lroundf(lerp(ra[2], rb[2], u)), h = (int)lroundf(lerp(ra[3], rb[3], u));
+    float r[4];
+    if (moving) card_rect(slot, dir > 0 ? 1 : N - 1, dir, u, r);
+    else slot_rect(u >= 1.0f ? ((slot - dir) % N + N) % N : slot, r);
+    float fx = r[0], fy = r[1], fw = r[2];
+    int x = (int)lroundf(fx), y = (int)lroundf(fy), w = (int)lroundf(fw), h = (int)lroundf(r[3]);
     if (moving) {
       gfx_fill(x, y, w, h, 0);
       gfx_clip(x, y, w, h);
     }
-    draw_tile(d, m, x, y, w, w >= 150);  // the big text only once the card is nearly full width
+    // the layout follows the card's width: small at 80 px, big at the full 160
+    float tl = (fw - 80.0f) / 80.0f;
+    draw_tile(d, m, fx, fy, fw, tl < 0.0f ? 0.0f : tl > 1.0f ? 1.0f : tl);
     gfx_noclip();
   }
 }

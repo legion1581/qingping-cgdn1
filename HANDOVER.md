@@ -720,3 +720,13 @@ boot logo, all screensaver previews).
 - Hidden setting `oled_mhz` (POST /api/config, 0 = default: mono 2 MHz, grey 8 MHz) re-adds the panel SPI
   device live, to test a faster 1-bit panel clock. Not in the UI; untested above 2 MHz on the real panel.
 - Installed on the unit 2026-12-24 via the updater (miio_fw1; 0.2.37 kept in miio_fw2).
+
+### 0.2.39 (2026-12-24): tiles grow and shrink
+- gfx_vtext / vfont.c (tools/gen_vfont.py): the screen's pixel font drawn from its strokes at any scale
+  (pixel-identical to font_small / medium / ov / ov_big at scales 1, 2, 3, 5), so a tile's name (scale 1..2)
+  and value (3..5, 2 px strokes) grow smoothly while it moves to the big slot. Tiles at rest are unchanged.
+- Choreographed turn (tiles.c card_rect): the big tile shrinks into one half of the top row, then drops to
+  its small slot; the incoming tile rises into the other half, then spreads across; the small tiles follow
+  in staggered windows. Stacking: leaving tile bottom, incoming top. No grid lines while moving; the unit is
+  left out while a tile changes size; the value slides under the name when there is no room beside it.
+- tiles_draw takes linear progress (each tile eases its own window); a tap turn is 420 ms.

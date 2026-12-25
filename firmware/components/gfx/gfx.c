@@ -1,6 +1,10 @@
 #include "gfx.h"
 
+#include <math.h>
+#include <stdlib.h>
 #include <string.h>
+
+#include "vfont.h"
 
 static uint8_t *s_fb;
 static int s_x0, s_y0, s_x1 = GFX_W, s_y1 = GFX_H;  // clip rectangle, end exclusive
@@ -121,6 +125,77 @@ int gfx_text(const gfx_font_t *f, int x, int y, const char *s, uint8_t level, gf
       }
     }
     x += g->adv;
+  }
+  return w;
+}
+
+// ---- scalable pixel font (vfont.h) ----
+
+static const vfont_glyph_t *vglyph(unsigned char c) {
+  if (c >= 0x20 && c <= 0x7E) return &vfont_glyphs[c - 0x20];
+  if (c == 0xB0) return &vfont_glyphs[VFONT_COUNT - 1];
+  return NULL;
+}
+
+// Gap after a glyph: 1 px at scale 1, k + 1 from scale 2 (as pixel_font.font), linear between.
+static float vgap(float k) {
+  return k <= 1.0f ? 1.0f : k < 2.0f ? 1.0f + 2.0f * (k - 1.0f) : k + 1.0f;
+}
+
+static int vglyph_w(const vfont_glyph_t *g, float k, int stroke) {
+  if (k <= 1.0f) stroke = 1;
+  return (int)lroundf((g->w - 1) * k) + stroke;
+}
+
+static void vline(int x0, int y0, int x1, int y1, uint8_t level) {
+  int dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  int err = dx + dy;
+  for (;;) {
+    gfx_pixel(x0, y0, level);
+    if (x0 == x1 && y0 == y1) break;
+    int e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+  }
+}
+
+int gfx_vtext_width(float k, int stroke, const char *s) {
+  float x = 0.0f, last_gap = 0.0f;
+  for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
+    const vfont_glyph_t *g = vglyph(*p);
+    if (!g) continue;
+    last_gap = vgap(k);
+    x += (g->n ? (float)vglyph_w(g, k, stroke) : 3.0f * k) + last_gap;  // a space: 4k with its gap
+  }
+  return (int)lroundf(x - last_gap);
+}
+
+int gfx_vtext(float x, float top, float k, int stroke, const char *s, uint8_t level, gfx_align_t align) {
+  if (k < 1.0f) k = 1.0f;
+  int w = gfx_vtext_width(k, stroke, s);
+  float pen = align == GFX_RIGHT ? x - w : align == GFX_CENTER ? x - w / 2.0f : x;
+  int st = k <= 1.0f ? 1 : stroke, oy = (int)lroundf(top);
+  for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
+    const vfont_glyph_t *g = vglyph(*p);
+    if (!g) continue;
+    int ox = (int)lroundf(pen), gw = vglyph_w(g, k, stroke);
+    for (int i = 0; i < g->n; i++) {
+      const uint8_t *t = &vfont_strokes[(g->first + i) * 3];
+      int x0 = ox + (int)lroundf((t[1] >> 4) * k), y0 = oy + (int)lroundf((t[1] & 15) * k);
+      int x1 = ox + (int)lroundf((t[2] >> 4) * k), y1 = oy + (int)lroundf((t[2] & 15) * k);
+      if (t[0] == 0) {  // bar from one grid point to the other, `st` px thick
+        gfx_fill(x0, y0, x1 - x0 + st, y1 - y0 + st, level);
+      } else if (t[0] == 1) {
+        for (int j = 0; j < st; j++) vline(x0 + j, y0, x1 + j, y1, level);
+      } else {  // a dot: k x k (with thick strokes at least stroke + 1, sitting on the
+        // baseline), no wider than the glyph's cell, as the bitmap fonts crop it
+        int d = (int)lroundf(k);
+        if (st > 1 && d < st + 1) d = st + 1;
+        int dw = d < ox + gw - x0 ? d : ox + gw - x0;
+        gfx_fill(x0, st == 1 ? y0 : y0 + st - d, dw, d, level);
+      }
+    }
+    pen += (g->n ? (float)vglyph_w(g, k, stroke) : 3.0f * k) + vgap(k);
   }
   return w;
 }
