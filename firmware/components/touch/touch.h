@@ -35,5 +35,7 @@ void touch_start(QueueHandle_t q);
 // left end). False once the finger is up.
 bool touch_travel(int *travel);
 
+// True while a finger is on the strip (as the reader saw it, every 10 ms): for games.
+bool touch_down(void);
 // Last raw reading, for diagnostics.
 void touch_last(uint8_t *pos, uint8_t *flags);

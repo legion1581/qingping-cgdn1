@@ -35,6 +35,7 @@
 #include "gfx.h"
 #include "esp_system.h"
 #include "hk.h"
+#include "games.h"
 #include "menu.h"
 #include "levels.h"
 #include "net.h"
@@ -751,6 +752,11 @@ static void menu_result(menu_result_t r) {
     setup_mode();
   } else if (r == MENU_RESTART) {
     restart_now();
+  } else if (r == MENU_GAME) {
+    game_run(s_touch_q, s_page_a, show);  // until the player leaves; then back to the list
+    s_last_input = now_ms();
+    s_overlay_until = now_ms() + MENU_MS;
+    refresh();
   } else {
     refresh();
   }

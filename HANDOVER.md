@@ -776,3 +776,14 @@ boot logo, all screensaver previews).
 - Status → Device: "Firmware slot" bar under Internal RAM / PSRAM: `fw_slot` (running partition)
   and `fw_size` in /api/state; the size is read once from the image's segment headers
   (web.c image_size, flash_read_safe; equals the .bin length).
+- 0.2.44 installed on the unit 2026-12-24 via the updater (miio_fw1; 0.2.43 in miio_fw2): healthy, HomeKit chip, 135 KB internal free; slot bar 1676016 / 1966080.
+
+### 0.2.45: Games (2026-12-24)
+- Menu → Games → Robo Run (components/ui/games.c): an original endless runner (robot, crates,
+  crate stacks, drones; the user asked for Chrome's dinosaur game with its sprites: declined,
+  same play with our own art). Runs inside the ui task until a long middle press on the
+  start / game-over screen or 60 s untouched, then back to the Games list.
+- Jumps poll the finger directly (touch_down(), new in components/touch): a jump starts at
+  touch-down, letting go while rising cuts it short. Start / restart go by TOUCH_TAP so a hold
+  can mean leave. Best score in NVS (settings_set_str "run_best").
+- Host check: a scripted player (jump when a crate is 4..14 px ahead) survives 6000 frames.

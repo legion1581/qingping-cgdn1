@@ -13,7 +13,7 @@ cloud account, a month of history on the device, and a web page for everything.
   connects to up to 3 Bluetooth devices.
 - **Screen**: pages you drag or tap through: all five readings as tiles, a page per reading
   (five number fonts), weather and clock pages, and Settings, a menu worked with the touch strip
-  (switches, choices, network, HomeKit, battery, about). Five screensavers, night mode; the
+  (switches, choices, network, HomeKit, battery, about) and a game, Robo Run. Five screensavers, night mode; the
   status bar hides after 30 s so the readings fill the screen.
 - **Web page** at `http://airmonitor-xxxx.local/`: readings, 30-day history, settings, status.
 - **Updates from GitHub releases**, installed when you tap Install.

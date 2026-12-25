@@ -93,6 +93,12 @@ bool touch_travel(int *travel) {
   return s_dragging;
 }
 
+static volatile bool s_finger;  // a finger is on the strip now
+
+bool touch_down(void) {
+  return s_finger;
+}
+
 static void touch_task(void *arg) {
   bool down = false;
   uint8_t start = 0, last = 0;
@@ -144,6 +150,7 @@ static void touch_task(void *arg) {
       released(now, start, last);
     }
 
+    s_finger = down;
     // A long press is a still finger: not one that dragged away and came back.
     if (down && !s_long_sent && now - t_down >= LONG_MS && s_max_travel < TAP_MAX) {
       s_long_sent = true;

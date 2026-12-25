@@ -17,6 +17,7 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "fonts.h"
+#include "games.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "gfx.h"
@@ -43,6 +44,7 @@ typedef enum { T_SUB, T_TOGGLE, T_CHOICE, T_ACTION, T_INFO, T_BACK } type_t;
 enum {
   // submenus
   M_MAIN, M_DISPLAY, M_PAGES, M_LIGHT, M_NIGHT, M_NETWORK, M_HOMEKIT, M_BATTERY, M_ABOUT, M_CONFIRM,
+  M_GAMES,
   // switches
   S_SAVER, S_WEATHER, S_CLOCK, S_CLOCK24, S_ROTATE, S_LED, S_CO2ALERT, S_NIGHT, S_NIGHTLED,
   S_BATSAVER, S_BTPROXY, S_HOMEKIT,
@@ -50,7 +52,7 @@ enum {
   C_BRIGHT, C_FONT, C_UNITS, C_SAVERSTYLE, C_SAVERAFTER, C_BIGTILE, C_ROTATE_S, C_LEDLEVEL,
   C_CO2AT, C_NIGHTMODE, C_SCREENOFF, C_POWEROFF,
   // actions
-  A_WIFISETUP, A_RESTART, A_CONFIRM,
+  A_WIFISETUP, A_RESTART, A_CONFIRM, A_GAME_RUN,
   // read-only lines
   I_NIGHTHOURS, I_WIFI, I_SIGNAL, I_IP, I_HOST, I_HKSTATE, I_HKCODE, I_BATTERY, I_POWER,
   I_NAME, I_FIRMWARE, I_UPTIME, I_MEMORY, I_CONFIRM,
@@ -69,6 +71,7 @@ static const row_t ROW[ID_COUNT] = {
     [M_NIGHT] = {T_SUB, "Night mode"},       [M_NETWORK] = {T_SUB, "Network"},
     [M_HOMEKIT] = {T_SUB, "HomeKit"},        [M_BATTERY] = {T_SUB, "Battery"},
     [M_ABOUT] = {T_SUB, "About"},            [M_CONFIRM] = {T_SUB, "Restart?"},
+    [M_GAMES] = {T_SUB, "Games"},            [A_GAME_RUN] = {T_ACTION, "Robo Run"},
     [S_SAVER] = {T_TOGGLE, "Screensaver"},   [S_WEATHER] = {T_TOGGLE, "Weather page"},
     [S_CLOCK] = {T_TOGGLE, "Clock page"},    [S_CLOCK24] = {T_TOGGLE, "24-hour clock"},
     [S_ROTATE] = {T_TOGGLE, "Turn pages"},   [S_LED] = {T_TOGGLE, "Light"},
@@ -93,7 +96,8 @@ static const row_t ROW[ID_COUNT] = {
     [BACK] = {T_BACK, "Back"},
 };
 
-static const uint8_t L_MAIN[] = {M_DISPLAY, M_PAGES, M_LIGHT, M_NIGHT, M_NETWORK, M_HOMEKIT, M_BATTERY, M_ABOUT, BACK, 0xFF};
+static const uint8_t L_MAIN[] = {M_DISPLAY, M_PAGES, M_LIGHT, M_NIGHT, M_NETWORK, M_HOMEKIT, M_BATTERY, M_GAMES, M_ABOUT, BACK, 0xFF};
+static const uint8_t L_GAMES[] = {A_GAME_RUN, BACK, 0xFF};
 static const uint8_t L_DISPLAY[] = {C_BRIGHT, C_FONT, C_UNITS, S_SAVER, C_SAVERSTYLE, C_SAVERAFTER, BACK, 0xFF};
 static const uint8_t L_PAGES[] = {C_BIGTILE, S_WEATHER, S_CLOCK, S_CLOCK24, S_ROTATE, C_ROTATE_S, BACK, 0xFF};
 static const uint8_t L_LIGHT[] = {S_LED, C_LEDLEVEL, S_CO2ALERT, C_CO2AT, BACK, 0xFF};
@@ -115,6 +119,7 @@ static const uint8_t *list_of(int m) {
     case M_BATTERY: return L_BATTERY;
     case M_ABOUT: return L_ABOUT;
     case M_CONFIRM: return L_CONFIRM;
+    case M_GAMES: return L_GAMES;
   }
   return L_MAIN;
 }
@@ -451,6 +456,12 @@ static void draw_row(int id, int y, bool sel, int right) {
       }
       break;
     }
+    case T_ACTION:
+      if (id == A_GAME_RUN) {
+        snprintf(v, sizeof v, "best %d", game_run_best());
+        gfx_text(&font_small, right, ty, v, fg, GFX_RIGHT);
+      }
+      break;
     case T_INFO:
       info_text(id, v, sizeof v);
       if (id == I_CONFIRM) {
@@ -653,6 +664,7 @@ menu_result_t menu_key(menu_key_t k) {
     }
     case T_ACTION:
       if (id == A_WIFISETUP) return MENU_WIFI_SETUP;
+      if (id == A_GAME_RUN) return MENU_GAME;
       if (id == A_RESTART) {
         s_confirm = A_RESTART;
         enter(M_CONFIRM);
