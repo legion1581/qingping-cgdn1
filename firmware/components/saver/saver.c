@@ -23,7 +23,7 @@ static uint32_t rnd(void) {  // xorshift32
   return s_rng;
 }
 
-static const char *const NAMES[SAVER_STYLES] = {"Bounce", "Cycle", "Overview", "Stars", "Still", "Clock"};
+static const char *const NAMES[SAVER_STYLES] = {"Bounce", "Cycle", "Bounce", "Stars", "Still", "Clock"};
 
 const char *saver_name(int style) {
   return style >= 0 && style < SAVER_STYLES ? NAMES[style] : NAMES[0];
@@ -86,17 +86,9 @@ static void cycle_tick(const saver_data_t *d) {
   bounce_tick(d->text[s_page]);
 }
 
-// --------------------------------------------------------------------------- 2 Overview
+// --------------------------------------------------------------------------- one-pixel orbit
 
-// A dashboard over the whole screen, in the straight-line pixel font (clean on the 1-bit panel):
-// CO2 large across the top, the other four in a 2 x 2 grid under it, divided by 1 px lines;
-// each cell has its label (and unit) top-left and the value right-aligned to the cell's edge.
-// Static apart from the one-pixel orbit the Still style makes (orbit_* below), so it never
-// burns in.
-#define OV_TOP_H 58       // the CO2 band: rows 0..57, then a line
-#define OV_CELL_H 35      // each grid row: a line, then 34 rows
-#define OV_BIG_GAP 6      // font_ov_big / font_ov advance past the last glyph (pixel_font gap)
-#define OV_GAP 4
+// Still and Clock step the picture one pixel round a 3 x 3 square once a minute (OLED wear).
 static int s_orbit_ticks, s_orbit_pos;
 static const int8_t ORBIT_X[9] = {0, 1, 1, 0, -1, -1, -1, 0, 1}, ORBIT_Y[9] = {0, 0, 1, 1, 1, 0, -1, -1, -1};
 
@@ -104,31 +96,6 @@ static void orbit_tick(int ticks_per_step) {
   if (++s_orbit_ticks >= ticks_per_step) {
     s_orbit_ticks = 0;
     s_orbit_pos = (s_orbit_pos + 1) % 9;
-  }
-}
-
-// Small-font text with its capitals starting at row `top`.
-static void ov_label(int x, int top, const char *s) {
-  gfx_text(&font_small, x, top - (font_small.ascent - 7), s, LEVEL, GFX_LEFT);
-}
-
-static void overview_draw(const saver_data_t *d) {
-  int ox = ORBIT_X[s_orbit_pos], oy = ORBIT_Y[s_orbit_pos];
-  // CO2: label and unit on the left, the value right-aligned
-  int x = 6 + ox + gfx_text(&font_medium, 6 + ox, 14 + oy - (font_medium.ascent - 13), "CO", LEVEL, GFX_LEFT);
-  ov_label(x, 14 + 13 - 7 + 3 + oy, "2");  // subscript: its foot 3 px below the baseline
-  ov_label(6 + ox, 34 + oy, "ppm");
-  gfx_text(&font_ov_big, 155 + OV_BIG_GAP + ox, 13 + oy, d->text[METRIC_CO2], LEVEL, GFX_RIGHT);
-  // the grid
-  gfx_hline(2 + ox, OV_TOP_H + oy, GFX_W - 4, LEVEL);
-  gfx_hline(2 + ox, OV_TOP_H + OV_CELL_H + oy, GFX_W - 4, LEVEL);
-  gfx_fill(79 + ox, OV_TOP_H + 1 + oy, 1, 2 * OV_CELL_H - 1, LEVEL);
-  static const int CELL[4] = {METRIC_PM25, METRIC_PM10, METRIC_TEMP, METRIC_RH};
-  const char *label[4] = {"PM2.5", "PM10", d->temp_f ? "Temp \xb0" "F" : "Temp \xb0" "C", "Humidity %"};
-  for (int i = 0; i < 4; i++) {
-    int x0 = (i % 2) * 80 + ox, y0 = OV_TOP_H + 1 + (i / 2) * OV_CELL_H + oy;
-    ov_label(x0 + 5, y0 + 2, label[i]);  // rows 2..8, descenders to 10
-    gfx_text(&font_ov, x0 + 75 + OV_GAP, y0 + 12, d->text[CELL[i]], LEVEL, GFX_RIGHT);  // rows 12..31: stays on screen with the orbit's +1
   }
 }
 
@@ -215,7 +182,7 @@ static void still_draw(const saver_data_t *d) {
 // --------------------------------------------------------------------------- common
 
 void saver_begin(int style, int page, uint32_t seed) {
-  s_style = style >= 0 && style < SAVER_STYLES ? style : 0;
+  s_style = style >= 0 && style < SAVER_STYLES && style != SAVER_REMOVED ? style : 0;
   s_rng = seed ? seed : 1;
   s_page = page >= 0 && page < METRIC_COUNT ? page : 0;
   s_sx = s_sy = 0;  // stock starts at the page position, moving up
@@ -237,7 +204,6 @@ void saver_tick(const saver_data_t *d) {
   switch (s_style) {
     case 0: bounce_tick(d->text[s_page]); break;
     case 1: cycle_tick(d); break;
-    case 2:
     case 4:
     case 5: orbit_tick(STILL_STEP_TICKS); break;
     default: stars_tick(); break;
@@ -248,7 +214,6 @@ void saver_draw(const saver_data_t *d) {
   switch (s_style) {
     case 0:
     case 1: stockui_value(s_page, d->text[s_page], s_sx, s_sy); break;
-    case 2: overview_draw(d); break;
     case 4: still_draw(d); break;
     case 5:  // centred on the whole screen (the header is hidden)
       stockui_clock(d->clock_time ? d->clock_time : "--:--", d->clock_ampm, d->clock_date,

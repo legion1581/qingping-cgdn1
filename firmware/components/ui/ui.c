@@ -6,8 +6,12 @@
 //     A tap at an end changes page (left end = next, right end = previous, both wrap). The
 //     header stays put; its page dots follow the page nearest the centre;
 //   - status light in the stock level colour of the page shown (components/levels);
-//   - after `screensaver_s` idle (switch `saver_on`) a screensaver (components/saver): stock's
-//     drifting reading or one of our styles (`saver_style`); any touch ends it;
+//   - themes (`theme`): 0 Carousel, the pages above; 1 Tiles, the five metric pages become one
+//     page of tiles (components/tiles) that a tap at an end turns;
+//   - Carousel only: after `screensaver_s` idle (switch `saver_on`) a screensaver
+//     (components/saver): stock's drifting reading or one of our styles (`saver_style`); any
+//     touch ends it;
+//   - `sb_hide`: the status bar hides after `sb_hide_s` without a touch (both themes);
 //   - on battery the display goes off after `display_off_s` idle.
 // Firmware update (web page or network push): stock's update screen (arrow, bar in 10 % steps)
 // with the status light white, until the device restarts or the upload fails.
@@ -83,7 +87,7 @@ static void ui_buffers(void) {
 static int s_page;  // page id: metric_t (stock order), then PAGE_WEATHER and PAGE_CLOCK if on
 #define PAGE_WEATHER METRIC_COUNT
 #define PAGE_CLOCK (METRIC_COUNT + 1)
-#define PAGE_TILES (METRIC_COUNT + 2)  // the five readings on one screen (settings tiles_on)
+#define PAGE_TILES (METRIC_COUNT + 2)  // the five readings on one screen (the Tiles theme)
 #define PAGES_MAX (METRIC_COUNT + 3)
 static int s_tile_sel = METRIC_CO2;    // the reading in the big tile
 static int s_tile_steps;               // auto-rotate: ring steps since the last page change
@@ -91,7 +95,7 @@ static int s_tile_steps;               // auto-rotate: ring steps since the last
 // The pages shown, in order; returns the count.
 static int page_list(int *ids) {
   int n = 0;
-  if (settings()->tiles_on) {
+  if (settings()->theme == 1) {
     ids[n++] = PAGE_TILES;
   } else {
     for (int m = 0; m < METRIC_COUNT; m++) ids[n++] = m;
@@ -455,6 +459,12 @@ static void draw_weather(int dx, int dy) {
 }
 
 // Renders page p into fb; `header` false for the screensaver.
+// The status bar shows unless it hides after sb_hide_s without a touch (any touch brings it back).
+static bool header_shown(void) {
+  const settings_t *c = settings();
+  return !c->sb_hide || now_ms() - s_last_input < (int64_t)c->sb_hide_s * 1000;
+}
+
 static void draw_header(int p, const sensors_t *d) {
   int n = n_pages();
   stockui_header_t h = {.wifi = wifi_icon(), .bt = bt_icon(), .usb = d->usb, .battery = d->battery_mv ? d->battery_pct : 100,
@@ -489,7 +499,7 @@ static void render(int p, uint8_t *fb, bool header, int dx, int dy) {
     draw_setup();
     return;
   }
-  if (header) {
+  if (header && header_shown()) {
     draw_header(p, &d);
   }
   if (p == PAGE_TILES) {
@@ -655,7 +665,7 @@ static void tiles_rotate(int dir) {
     float e = u < 0.5f ? 4 * u * u * u : 1 - (2 - 2 * u) * (2 - 2 * u) * (2 - 2 * u) / 2;  // ease-in-out cubic
     gfx_bind(s_frame);
     gfx_clear();
-    draw_header(PAGE_TILES, &d);
+    if (header_shown()) draw_header(PAGE_TILES, &d);
     draw_tiles(&d, dir, e);
     show(s_frame);
     frames++;
@@ -999,15 +1009,15 @@ void ui_run(QueueHandle_t touch_q) {
     if (s_display_on && !board_usb_present() && c->display_off_s && idle > c->display_off_s * 1000LL) {
       set_display(false);
     } else if (s_display_on && !s_saver && s_overlay == OVL_NONE &&
-               ((c->saver_on && c->screensaver_s && idle > c->screensaver_s * 1000LL) || s_saver_req)) {
+               c->theme == 0 && ((c->saver_on && c->screensaver_s && idle > c->screensaver_s * 1000LL) || s_saver_req)) {
       saver_start();
       last_saver = now;
       refresh();
     } else if (s_saver && c->saver_style != saver_style()) {
       saver_start();  // style changed on the web page while it runs: show the new one
       refresh();
-    } else if (s_saver && !c->saver_on && !s_saver_req) {
-      wake();  // switched off while it runs
+    } else if (s_saver && (c->theme != 0 || (!c->saver_on && !s_saver_req))) {
+      wake();  // switched off (or the Tiles theme chosen) while it runs
     }
     s_saver_req = false;
     if (s_identify > 0 && now - last_blink >= 300) {

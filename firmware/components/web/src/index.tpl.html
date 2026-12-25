@@ -234,12 +234,35 @@ nav.tabbar svg{width:28px;height:28px}
   <div class="cell col"><div class="t">Light brightness</div>
     <div class="slide">@@SUNS@@<input type="range" min="1" max="100" data-k="led_level" data-scale="100">@@SUNL@@<span class="pct"></span></div></div>
   <div class="cell"><div class="t">Temperature in °F</div><input type="checkbox" class="sw" data-k="temp_f"></div>
-  <div class="cell"><div class="t">Tiles screen<small>all five readings on one screen: one big, four small; tap an end to turn them</small></div><input type="checkbox" class="sw" data-k="tiles_on"></div>
+  <div class="cell"><div class="t">Hide the status bar<small>after a while without a touch; a touch brings it back</small></div><input type="checkbox" class="sw" data-k="sb_hide"></div>
+  <div class="cell"><div class="t">After</div><input type="number" min="3" max="3600" data-k="sb_hide_s" inputmode="numeric"><span class="unit">s</span></div>
   <div class="cell"><div class="t">Turn pages by themselves<small>pauses for a minute after a touch</small></div><input type="checkbox" class="sw" data-k="rotate_on"></div>
   <div class="cell"><div class="t">Every</div><input type="number" min="3" max="3600" data-k="rotate_s" inputmode="numeric"><span class="unit">s</span></div>
   <div class="cell"><div class="t">Clock page<small>one more page with the time and date</small></div><input type="checkbox" class="sw" data-k="clock_page"></div>
   <div class="cell"><div class="t">24-hour clock</div><input type="checkbox" class="sw" data-k="clock_24h"></div>
 </div><div class="foot">With pages turning, switch the screensaver off to keep them turning after it would start.</div></div>
+
+<div class="group"><h3>Theme</h3><div class="list"><div class="picks" data-pick="theme">
+    <label class="pick"><input type="radio" name="theme" value="0"><canvas width="160" height="128" data-prev="5"></canvas><span>Carousel<br>a page per reading</span></label>
+    <label class="pick"><input type="radio" name="theme" value="1"><canvas width="160" height="128" data-prev="6"></canvas><span>Tiles<br>all five on one screen</span></label>
+  </div></div>
+<div class="foot">Carousel: swipe or tap an end for the next page; choose its number font and screensaver below. Tiles: tap an end to turn the tiles; swipe for the weather and clock pages.</div></div>
+
+<div class="group" id="grpFont"><h3>Number Font</h3><div class="list"><div class="picks" data-pick="digit_font">@@FONTS@@</div></div>
+<div class="foot">How the readings are drawn on the screen. Applies at once.</div></div>
+
+<div class="group" id="grpSaver"><h3>Screensaver</h3><div class="list">
+  <div class="cell"><div class="t">Screensaver</div><input type="checkbox" class="sw" data-k="saver_on"></div>
+  <div class="cell"><div class="t">Start after</div><input type="number" min="5" max="65535" data-k="screensaver_s" inputmode="numeric"><span class="unit">s</span></div>
+  <div class="picks" data-pick="saver_style" style="border-top:.5px solid var(--sep)">
+    <label class="pick"><input type="radio" name="saver" value="0"><canvas width="160" height="128" data-prev="0"></canvas><span>Bounce<br>the current reading</span></label>
+    <label class="pick"><input type="radio" name="saver" value="1"><canvas width="160" height="128" data-prev="1"></canvas><span>Cycle<br>every reading</span></label>
+    <label class="pick"><input type="radio" name="saver" value="3"><canvas width="160" height="128" data-prev="2"></canvas><span>Stars<br>a star field</span></label>
+    <label class="pick"><input type="radio" name="saver" value="4"><canvas width="160" height="128" data-prev="3"></canvas><span>Still<br>the reading, no motion</span></label>
+    <label class="pick"><input type="radio" name="saver" value="5"><canvas width="160" height="128" data-prev="4"></canvas><span>Clock<br>time and date</span></label>
+  </div>
+  <button class="cell" id="saverTry">Show on the Device Now</button>
+</div><div class="foot">Default: on, after 120 s. Any touch ends it.</div></div>
 
 <div class="group"><h3>Night</h3><div class="list">
   <div class="cell"><div class="t">Night mode</div><input type="checkbox" class="sw" data-k="night_on"></div>
@@ -254,23 +277,6 @@ nav.tabbar svg{width:28px;height:28px}
   <div class="cell"><div class="t">Device time</div><div class="v" id="devTime">—</div></div>
   <button class="cell" id="tzSet">Use This Browser's Time Zone</button>
 </div><div class="foot">The clock comes from the internet (NTP); the time zone is taken from this browser.</div></div>
-
-<div class="group"><h3>Number Font</h3><div class="list"><div class="picks" data-pick="digit_font">@@FONTS@@</div></div>
-<div class="foot">How the readings are drawn on the screen. Applies at once.</div></div>
-
-<div class="group"><h3>Screensaver</h3><div class="list">
-  <div class="cell"><div class="t">Screensaver</div><input type="checkbox" class="sw" data-k="saver_on"></div>
-  <div class="cell"><div class="t">Start after</div><input type="number" min="5" max="65535" data-k="screensaver_s" inputmode="numeric"><span class="unit">s</span></div>
-  <div class="picks" data-pick="saver_style" style="border-top:.5px solid var(--sep)">
-    <label class="pick"><input type="radio" name="saver" value="0"><canvas width="160" height="128"></canvas><span>Bounce<br>the current reading</span></label>
-    <label class="pick"><input type="radio" name="saver" value="1"><canvas width="160" height="128"></canvas><span>Cycle<br>every reading</span></label>
-    <label class="pick"><input type="radio" name="saver" value="2"><canvas width="160" height="128"></canvas><span>Overview<br>all readings, full screen</span></label>
-    <label class="pick"><input type="radio" name="saver" value="3"><canvas width="160" height="128"></canvas><span>Stars<br>a star field</span></label>
-    <label class="pick"><input type="radio" name="saver" value="4"><canvas width="160" height="128"></canvas><span>Still<br>the reading, no motion</span></label>
-    <label class="pick"><input type="radio" name="saver" value="5"><canvas width="160" height="128"></canvas><span>Clock<br>time and date</span></label>
-  </div>
-  <button class="cell" id="saverTry">Show on the Device Now</button>
-</div><div class="foot">Default: on, after 120 s. Any touch ends it.</div></div>
 
 <div class="group"><h3>Weather</h3><div class="list">
   <div class="cell"><div class="t">Weather page<small>one more page on the screen: the weather outside</small></div><input type="checkbox" class="sw" data-k="weather_on"></div>
@@ -642,11 +648,14 @@ function setControl(el, v){
   else el.value = v ?? "";
   if (el.type === "range") sliderShow(el);
 }
+// The number font and the screensavers belong to the Carousel theme.
+function themeShow(v = cfg.theme){ $("grpFont").hidden = $("grpSaver").hidden = v === 1; }
 async function loadConfig(){
   try { cfg = await api("/api/config"); } catch(e){ toast(e.message); return; }
   for (const el of document.querySelectorAll("[data-k]")) setControl(el, cfg[el.dataset.k]);
   for (const g of document.querySelectorAll("[data-pick]"))
     for (const r of g.querySelectorAll("input")) r.checked = Number(r.value) === (cfg[g.dataset.pick] || 0);
+  themeShow();
   $("adminPass").placeholder = cfg.has_admin_pass ? "set" : "none";
   $("mqPass").placeholder = cfg.has_mqtt_pass ? "stored" : "none";
   try {
@@ -657,13 +666,15 @@ async function loadConfig(){
   if (!cfg.tz) setTz(true);  // first visit: take this browser's time zone
 }
 async function apply(key, value, el){
+  if (key === "theme") themeShow(value);  // at once; put back below if it fails
   if (el && el.hasAttribute("data-restart") && !confirm("This restarts the device. Continue?")) { setControl(el, cfg[key]); return; }
   try {
     const r = await api("/api/config", {method:"POST", body: JSON.stringify({[key]: value})});
     cfg[key] = value;
     if (r.message !== "saved") toast(r.message);
     if (key === "temp_f" || key === "pm_std") { LEVELS = null; refresh(); }
-  } catch(e){ toast(e.message); if (el) setControl(el, cfg[key]); }
+
+  } catch(e){ toast(e.message); if (el) setControl(el, cfg[key]); if (key === "theme") themeShow(); }
 }
 for (const el of document.querySelectorAll("[data-k]")) {
   const k = el.dataset.k;
@@ -686,12 +697,14 @@ for (const el of document.querySelectorAll("[data-k]")) {
 for (const g of document.querySelectorAll("[data-pick]"))
   for (const r of g.querySelectorAll("input")) r.onchange = () => apply(g.dataset.pick, Number(r.value));
 
-// Screensaver previews: /saver.bin (tools/gen_saver_previews.py) holds per style u16 frames,
+// Previews: /saver.bin (tools/gen_saver_previews.py) holds per entry (the screensavers, then
+// the two themes; canvas data-prev = entry) u16 frames,
 // u16 ms per frame, u32 n, n bytes of zlib: 1-bit frames, each XORed with the one before.
 async function saverPreviews(){
   if (!window.DecompressionStream) return;
   const buf = new Uint8Array(await (await fetch("/saver.bin")).arrayBuffer());
-  const dv = new DataView(buf.buffer), canv = document.querySelectorAll("input[name=saver] + canvas");
+  const dv = new DataView(buf.buffer), canv = [];
+  for (const c of document.querySelectorAll("canvas[data-prev]")) canv[+c.dataset.prev] = c;
   let off = 0;
   for (let s = 0; s < canv.length && off + 8 <= buf.length; s++) {
     const n = dv.getUint16(off, true), ms = dv.getUint16(off + 2, true), len = dv.getUint32(off + 4, true);

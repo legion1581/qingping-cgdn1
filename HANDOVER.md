@@ -695,3 +695,17 @@ boot logo, all screensaver previews).
   Phones: uptime hidden while the pill shows.
 - Home Assistant (TrueNAS) runs the unit as an ESPHome Bluetooth proxy since 2026-12-24.
 - Installed on the unit 2026-12-24 from the release (miio_fw1; 0.2.35 kept in miio_fw2); boot guard healthy, HA proxy reconnected, 135 KB internal free.
+
+### 0.2.37 (2026-12-24): themes
+- `tiles_on` (0.2.36 only) replaced by `theme` (NVS `theme`: 0 Carousel default, 1 Tiles); the
+  0.2.36 `tiles` key is ignored, so a unit that had tiles on comes back as Carousel.
+- Number font and screensavers belong to Carousel: the web page hides those groups for Tiles,
+  and the screensaver never starts in Tiles (one that runs stops when Tiles is chosen).
+- Overview screensaver removed (Tiles replaces it). Saver numbers kept: 2 is a hole
+  (`SAVER_REMOVED`); a stored or posted 2 becomes 0 (Bounce).
+- `sb_hide` / `sb_hide_s` (NVS `sb_hide`, `sb_hide_s`, default off / 30 s): the status bar
+  hides after that long without a touch, both themes (`header_shown()` in ui.c); a touch
+  brings it back (wake() sets s_last_input before the touch acts).
+- Previews: saver.bin now holds the 5 screensavers then the 2 themes (saver_host styles
+  100 Carousel slide, 101 Tiles turning); canvases pick their entry with `data-prev`.
+  70.7 KB (was 45 KB).

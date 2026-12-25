@@ -3,7 +3,7 @@
 //
 //   0 Bounce   stock 4.8.5: the page's reading drifts, header hidden (measured motion)
 //   1 Cycle    as Bounce, but shows every reading in turn (5 s each)
-//   2 Overview all five readings over the whole screen, a 1 px step once a minute
+//   2 (was Overview until 0.2.37: the tiles theme shows all readings; a stored 2 = Bounce)
 //   3 Stars    a star field flying towards you
 //   4 Still    the reading centred, header hidden, a 1 px step once a minute
 //   5 Clock    time and date, a 1 px step once a minute
@@ -17,6 +17,7 @@
 #include "levels.h"
 
 #define SAVER_STYLES 6
+#define SAVER_REMOVED 2  // no longer offered
 
 typedef struct {
   const char *text[METRIC_COUNT];  // each reading as its page shows it ("-" = none)
