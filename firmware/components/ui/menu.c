@@ -494,7 +494,7 @@ static void draw_list(float hl, float scroll) {
   int n = list_len(l);
   gfx_text(&font_small, GFX_W / 2, 0, ROW[CUR.menu].label, 15, GFX_CENTER);
   if (s_depth > 0) chevron(6, 3, true, 15);
-  gfx_hline(0, 13, GFX_W, 15);
+  for (int x = 1; x < GFX_W; x += 3) gfx_pixel(x, 13, 15);  // dotted: a fully lit row is dim on this panel
   bool bar = n > ROWS;
   int right = GFX_W - (bar ? 7 : 4);
   int off = (int)lroundf(scroll * ROW_H);

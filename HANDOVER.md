@@ -827,3 +827,11 @@ boot logo, all screensaver previews).
   sampled through the full hue range during a .gz upload; game -> update screen mid-game;
   paddle follows drags to both edges.
 - 0.3.2 published and installed on the unit 2026-12-24 via the updater (miio_fw2; 0.3.1 kept in miio_fw1): healthy, HomeKit paired (chip), BT proxy client back, 135 KB internal free, slot 1,672,096 / 1,966,080.
+
+### 0.3.3 (2026-12-24): dotted grid lines
+
+- User photo: the tiles screen's full-width 1 px lines came out faint and patchy on the real
+  panel while the vertical line and text were solid. The panel dims a row the more pixels it
+  lights (passive-matrix style row loading); the emulator can't show this. The tiles grid and
+  the menu's title rule are now dotted (one pixel in three). Watch for the same effect on
+  other wide lit areas (menu selection bar, Bounce Ball brick rows).
