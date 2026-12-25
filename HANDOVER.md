@@ -762,7 +762,7 @@ boot logo, all screensaver previews).
 - The status bar always hides after 30 s without a touch (SB_HIDE_MS), no setting.
 - components/ui/menu.c: the on-screen menu (OVL_MENU). Middle tap on the Settings page or a long
   middle press anywhere opens it; ends move (left = down), middle selects, long middle = back,
-  a swipe moves a row per 30 travel; closes after 30 s. Rows: submenu, switch (sliding knob),
+  a swipe moves a row per 30 travel (0.2.44: right end = down, left end = up); closes after 30 s. Rows: submenu, switch (sliding knob),
   choice (tap steps, wraps), action, read-only, Back. BT proxy / HomeKit / Restart ask first
   ("Restart?") and restart from the ui task (esp_restart wrap hands over to an internal stack).
 - gfx_cut(): text cut out of a lit bar (gfx_text otherwise only brightens).
@@ -770,3 +770,9 @@ boot logo, all screensaver previews).
   bridge mounts /tmp/bt-server-bredrle at QEMU start), else NimBLE logs HCI timeouts.
 - Release image 1636 KB of 1920 KB.
 - Installed on the unit 2026-12-24 via the updater (miio_fw2; 0.2.42 kept in miio_fw1): boot guard healthy, HomeKit paired (chip), 135 KB internal free, Home Assistant back on the BT proxy.
+
+### 0.2.44 (2026-12-24)
+- Menu: right end = down, left end = up (a swipe toward the right end = down).
+- Status → Device: "Firmware slot" bar under Internal RAM / PSRAM: `fw_slot` (running partition)
+  and `fw_size` in /api/state; the size is read once from the image's segment headers
+  (web.c image_size, flash_read_safe; equals the .bin length).

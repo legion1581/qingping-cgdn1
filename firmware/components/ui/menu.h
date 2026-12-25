@@ -1,5 +1,5 @@
 // The settings menu on the screen, driven by the touch strip: the ends move the selection
-// (left end = down), a tap in the middle switches a toggle, steps a choice or opens a list, a
+// (right end = down, left end = up), a tap in the middle switches a toggle, steps a choice or opens a list, a
 // long press in the middle goes back. Settings change and save at once (settings_save) and
 // apply as the web page applies them. Also the Settings page of the carousel.
 #pragma once

@@ -6,7 +6,7 @@
 //     flick goes on to the neighbour, otherwise it settles on the nearest page. A tap at an end
 //     changes page (left end = next, right end = previous, both wrap);
 //   - Settings: a tap in the middle there (or a long press in the middle anywhere) opens the
-//     settings menu (menu.c), worked with the strip: the ends move, the middle selects;
+//     settings menu (menu.c), worked with the strip: right end down, left end up, the middle selects;
 //   - the status bar slides away after SB_HIDE_MS without a touch, so the page has the whole
 //     screen; a touch brings it back;
 //   - status light in the stock level colour of the reading shown (components/levels);
@@ -768,7 +768,7 @@ static void menu_drag(void) {
     }
     int travel;
     if (touch_travel(&travel)) {
-      int want = travel / MENU_DRAG_STEP;  // finger toward the left end = down
+      int want = -travel / MENU_DRAG_STEP;  // finger toward the right end = down
       for (; done < want; done++) menu_key(MENU_NEXT);
       for (; done > want; done--) menu_key(MENU_PREV);
       s_overlay_until = now_ms() + MENU_MS;
@@ -780,7 +780,7 @@ static void menu_drag(void) {
 static void menu_touch(const touch_event_t *e) {
   switch (e->kind) {
     case TOUCH_TAP:
-      menu_result(menu_key(e->zone == 2 ? MENU_NEXT : e->zone == 0 ? MENU_PREV : MENU_OK));
+      menu_result(menu_key(e->zone == 0 ? MENU_NEXT : e->zone == 2 ? MENU_PREV : MENU_OK));  // right end = down
       break;
     case TOUCH_LONG:
       if (e->zone == 1) menu_result(menu_key(MENU_BACK));

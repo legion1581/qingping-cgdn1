@@ -142,6 +142,27 @@ static void add_metric(cJSON *o, const char *key, metric_t m, bool ok, float v, 
   }
 }
 
+// Length of the firmware image in a slot, from its segment headers (as the bootloader reads
+// it): header, segments, checksum padded to 16 bytes, the appended SHA-256. Read once.
+static uint32_t image_size(const esp_partition_t *p) {
+  static uint32_t size, addr;
+  if (size && addr == p->address) return size;
+  uint8_t h[24];
+  if (flash_read_safe(p->address, h, sizeof h) != ESP_OK || h[0] != 0xE9) return 0;
+  uint32_t off = sizeof h;
+  for (int s = 0; s < h[1]; s++) {
+    uint32_t seg[2];  // load address, length
+    if (flash_read_safe(p->address + off, seg, sizeof seg) != ESP_OK || seg[1] > p->size) return 0;
+    off += sizeof seg + seg[1];
+  }
+  off = (off | 15) + 1;  // the checksum ends a 16-byte block
+  if (h[23]) off += 32;  // hash appended
+  if (off > p->size) return 0;
+  addr = p->address;
+  size = off;
+  return size;
+}
+
 static esp_err_t state_get(httpd_req_t *req) {
   sensors_t d;
   sensors_get(&d);
@@ -264,6 +285,11 @@ static esp_err_t state_get(httpd_req_t *req) {
   cJSON_AddNumberToObject(f, "heap_psram", heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
   cJSON_AddNumberToObject(f, "heap_internal_total", heap_caps_get_total_size(MALLOC_CAP_INTERNAL));
   cJSON_AddNumberToObject(f, "heap_psram_total", heap_caps_get_total_size(MALLOC_CAP_SPIRAM));
+  const esp_partition_t *slot = esp_ota_get_running_partition();
+  if (slot) {
+    cJSON_AddNumberToObject(f, "fw_slot", slot->size);
+    cJSON_AddNumberToObject(f, "fw_size", image_size(slot));
+  }
   return send_json(req, j);
 }
 

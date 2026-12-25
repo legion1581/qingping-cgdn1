@@ -538,10 +538,11 @@ async function refresh(){
     ["MQTT", !mq.on ? "Off" : mq.connected ? "Connected" : "Not connected"],
     ["Bluetooth proxy", esc(btText)],
   ]) + memRow("Internal RAM", f.heap_internal, f.heap_internal_total) +
-    memRow("PSRAM", f.heap_psram, f.heap_psram_total);
+    memRow("PSRAM", f.heap_psram, f.heap_psram_total) +
+    (f.fw_size ? memRow("Firmware slot", f.fw_slot - f.fw_size, f.fw_slot) : "");
 }
 
-// Free / total heap as a bar of the used share (green, orange from 75 %, red from 90 %).
+// Free / total (heap, the firmware slot) as a bar of the used share (green, orange from 75 %, red from 90 %).
 function memSize(b){ return b >= 1048576 ? (b/1048576).toFixed(2) + " MB" : Math.round(b/1024) + " KB"; }
 function memRow(label, free, total){
   if (!total) return rows([[label, memSize(free) + " free"]]);
