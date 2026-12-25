@@ -223,7 +223,21 @@ static void led_rainbow(void) {
   board_led_rainbow(settings()->led_on ? (uint8_t)(255 * settings()->led_level / 100) : 0);
 }
 
+static bool s_starting = true;  // cyan from power-on until the first reading
+
+static void led_cyan(void) {
+  if (!settings()->led_on) return;
+  rgbf_t v = level_rgb(LED_CYAN);
+  float k = 255.0f * settings()->led_level / 100.0f;
+  board_led((uint8_t)(v.r * k), (uint8_t)(v.g * k), (uint8_t)(v.b * k));
+}
+
 static void update_led(const sensors_t *d) {
+  if (s_starting) {
+    for (int m = 0; m < METRIC_COUNT; m++) {
+      if (value_ok((metric_t)m, d)) s_starting = false;
+    }
+  }
   if (!s_display_on || !settings()->led_on) {
     board_led(0, 0, 0);
     return;
@@ -239,6 +253,8 @@ static void update_led(const sensors_t *d) {
     c = LED_OFF;
   } else if (settings()->co2_alert_on && d->co2_alert) {
     c = (now_ms() / 500) & 1 ? LED_RED : LED_OFF;  // CO2 alert: flashing red on every page
+  } else if (s_starting) {
+    c = LED_CYAN;  // starting up: no reading yet
   } else if (s_overlay == OVL_MENU || s_page == PAGE_SETTINGS) {
     c = LED_PURPLE;  // the settings page and menu: no reading to show
   } else if (!value_ok(page_metric(s_page), d)) {
@@ -827,6 +843,7 @@ static void handle_touch(const touch_event_t *e) {
 // Battery: "Goodbye", then drop the power latch (the unit goes dark once the button is up).
 static void power_off(const char *why) {
   ESP_LOGW(TAG, "switching off (%s)", why);
+  led_cyan();
   gfx_bind(s_page_a);
   gfx_clear();
   gfx_text(&font_medium, GFX_W / 2, 52, "Goodbye", 15, GFX_CENTER);
@@ -835,6 +852,11 @@ static void power_off(const char *why) {
   vTaskDelay(pdMS_TO_TICKS(600));
   oled_set_on(false);
   board_power_off();
+  // A held button keeps the board powered: stay dark until it is let go and the power goes.
+  // Still running 2 s after that (USB plugged in meanwhile): start again.
+  while (board_button_pressed()) vTaskDelay(pdMS_TO_TICKS(50));
+  vTaskDelay(pdMS_TO_TICKS(2000));
+  esp_restart();
 }
 
 static void poll_button(void) {
@@ -918,6 +940,7 @@ void ui_splash(void) {
   stockui_boot_logo();
   oled_show(s_fb);
   oled_set_on(true);
+  led_cyan();  // starting up
   s_splash_ms = now_ms();
 }
 

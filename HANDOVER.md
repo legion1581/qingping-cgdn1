@@ -884,3 +884,5 @@ boot logo, all screensaver previews).
 - Emulator, during an upload: 151 LED changes in 30 s, largest jump 18 %, longest gap 172 ms
   (0.3.5's fades: stalls of seconds on the unit).
 - Main menu: its last row says "Back" like the submenus (it closes the menu).
+- Cyan status light (LED_CYAN 0/0.75/0.75 × level) from ui_splash until the first valid reading of any metric (s_starting), replacing the orange blink at boot; and during "Goodbye". Emulator: cyan at 2.6 s with the logo, green at 11 s.
+- power_off: after dropping the latch it now stays dark while the button is held (the held button keeps the board powered; the UI loop used to relight the LED), then esp_restart() if still alive 2 s after release (USB plugged in meanwhile). Emulator: button held 6 s, cyan then dark, no relight.

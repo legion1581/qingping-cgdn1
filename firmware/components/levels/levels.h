@@ -22,6 +22,7 @@ typedef enum {
   LED_PURPLE,
   LED_WHITE,
   LED_ORANGE_BLINK,  // stock: no valid reading yet
+  LED_CYAN,          // starting up, and "Goodbye"
 } led_colour_t;
 
 typedef struct {

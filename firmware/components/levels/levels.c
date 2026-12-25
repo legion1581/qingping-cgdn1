@@ -92,6 +92,7 @@ rgbf_t level_rgb(led_colour_t c) {
     case LED_PURPLE: return (rgbf_t){0.25f, 0.0f, 0.75f};
     case LED_WHITE: return (rgbf_t){0.35f, 0.35f, 0.4f};
     case LED_ORANGE_BLINK: return (rgbf_t){0.7f, 0.3f, 0.09f};
+    case LED_CYAN: return (rgbf_t){0.0f, 0.75f, 0.75f};
     default: return (rgbf_t){0, 0, 0};
   }
 }
