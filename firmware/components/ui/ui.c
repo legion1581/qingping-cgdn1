@@ -756,9 +756,9 @@ static void menu_result(menu_result_t r) {
     refresh();
   } else if (r == MENU_RESTART) {
     restart_now();
-  } else if (r == MENU_GAME || r == MENU_GAME_BALL) {
+  } else if (r == MENU_GAME || r == MENU_GAME_BALL || r == MENU_GAME_ROAD) {
     // until the player leaves; then back to the list
-    (r == MENU_GAME ? game_run : game_ball)(s_touch_q, s_page_a, show);
+    (r == MENU_GAME ? game_run : r == MENU_GAME_BALL ? game_ball : game_road)(s_touch_q, s_page_a, show);
     s_last_input = now_ms();
     s_overlay_until = now_ms() + MENU_MS;
     refresh();

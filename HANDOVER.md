@@ -899,3 +899,8 @@ boot logo, all screensaver previews).
 ### 0.3.9 (2026-12-25): end taps follow the page order on screen
 - A tap on the right end now goes to the next page (the one on the right, the dot moving right), the left end to the previous one. Stock 4.8.5 had it the other way round (left end = next, as the strip moves left); swipes unchanged (finger toward the left = next). Emulator: right, right, left = Tiles → Temp → RH → Temp.
 - 0.3.9 published (bin 1,715,472 B, gz 1,152,025 B) and installed on the unit 2026-12-25 via the updater (gz, miio_fw1; 0.3.8 kept in miio_fw2): boot guard healthy, HomeKit paired via chip, BT proxy client back, 134 KB internal free.
+
+### 0.3.10 (2026-12-25): third game, Highway
+- ui/road.c: top-down four-lane road (lanes 30 px, x 20..139). Your car steers to the lane under the finger (a quarter of the strip per lane) and glides to its centre (no parking on a lane line between two cars: it was an exploit, traffic gaps 18 px > car). Traffic (cars 12x20, trucks 14x34, 1 in 5) comes down at 0.55 of the road speed (70 → 230 px/s, +3/s); score = distance / 10; one crash ends it; best in settings str "road_best". Menu Games → Highway (MENU_GAME_ROAD).
+- Always passable: an open lane no car spawns in, moving only to a neighbour with both lanes clear for 85 traffic px (SHIFT_CLEAR); and a car spawns in your lane only if a lane beside you is clear from y 20 down past your car.
+- PC check (host harness with a planner that knows the cars, 4.8 s horizon): 16 seeds x 192 s at top speed, no unavoidable moment, no crash; a car that never steers crashes at 65..113. Emulator: menu → start → steer → crash → "New best! 26" → hold middle → Games list shows best 26.

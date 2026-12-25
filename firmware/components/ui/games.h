@@ -20,3 +20,8 @@ int game_run_best(void);
 // finger along the strip. Three balls; each cleared wall brings a faster one.
 void game_ball(QueueHandle_t touch_q, uint8_t *fb, void (*show)(const uint8_t *fb));
 int game_ball_best(void);
+
+// Highway: drive down a four-lane road; your car follows the finger along the strip and weaves
+// through slower traffic. It speeds up as you go; one crash ends the run; the best is kept.
+void game_road(QueueHandle_t touch_q, uint8_t *fb, void (*show)(const uint8_t *fb));
+int game_road_best(void);
