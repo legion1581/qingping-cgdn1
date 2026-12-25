@@ -898,3 +898,4 @@ boot logo, all screensaver previews).
 
 ### 0.3.9 (2026-12-25): end taps follow the page order on screen
 - A tap on the right end now goes to the next page (the one on the right, the dot moving right), the left end to the previous one. Stock 4.8.5 had it the other way round (left end = next, as the strip moves left); swipes unchanged (finger toward the left = next). Emulator: right, right, left = Tiles → Temp → RH → Temp.
+- 0.3.9 published (bin 1,715,472 B, gz 1,152,025 B) and installed on the unit 2026-12-25 via the updater (gz, miio_fw1; 0.3.8 kept in miio_fw2): boot guard healthy, HomeKit paired via chip, BT proxy client back, 134 KB internal free.
