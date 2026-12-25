@@ -25,3 +25,8 @@ int game_ball_best(void);
 // through slower traffic. It speeds up as you go; one crash ends the run; the best is kept.
 void game_road(QueueHandle_t touch_q, uint8_t *fb, void (*show)(const uint8_t *fb));
 int game_road_best(void);
+
+// Sky Hop: a drone flies through the gaps between towers; a finger landing on the strip gives
+// it a lift. Gaps narrow as you go; a tower or the ground ends the run; the best is kept.
+void game_sky(QueueHandle_t touch_q, uint8_t *fb, void (*show)(const uint8_t *fb));
+int game_sky_best(void);

@@ -37,5 +37,7 @@ bool touch_travel(int *travel);
 
 // True while a finger is on the strip (as the reader saw it, every 10 ms): for games.
 bool touch_down(void);
+// Finger landings counted by the reader: a game compares it between frames so no press is lost.
+uint32_t touch_presses(void);
 // Last raw reading, for diagnostics.
 void touch_last(uint8_t *pos, uint8_t *flags);

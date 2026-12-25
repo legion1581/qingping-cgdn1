@@ -13,7 +13,9 @@ cloud account, a month of history on the device, and a web page for everything.
   connects to up to 3 Bluetooth devices.
 - **Screen**: pages you drag or tap through: all five readings as tiles (tap the middle to turn them), a page per reading
   (five number fonts), weather and clock pages, and Settings, a menu worked with the touch strip
-  (switches, choices, network, HomeKit, battery, about) and three games: Robo Run, Bounce Ball and Highway.
+  (switches, choices, network, HomeKit, battery, about) and four games: Robo Run, Bounce Ball, Highway and Sky Hop.
+  Each reading's page shows a trend arrow when it is rising or falling; a long press in the
+  middle shows its last 24 hours or 7 days as a graph.
   Join a Wi-Fi network from the screen (a keyboard on the touch strip, a QR code for your phone,
   or WPS) and show the HomeKit QR code there. Five screensavers, night mode; the
   status bar hides after 30 s so the readings fill the screen.

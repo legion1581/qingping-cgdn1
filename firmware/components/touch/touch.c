@@ -15,7 +15,11 @@
 #define TOUCH_ADDR 0x0C
 
 #define TAP_MAX 25
-#define DRAG_MIN 3      // units of travel before a touch counts as a drag (jitter stays a tap)
+// Units of travel before a touch counts as a drag; less is a press (a finger rolling on the
+// strip moves its reported position a few units). More in the middle, where a press is a tap
+// or the long press and a swipe soon goes much further anyway.
+#define DRAG_MIN_MID 10
+#define DRAG_MIN_END 8
 #define SPEED_MS 100    // release speed: position change over this long
 #define HIST 16         // position samples kept for it (one per ~10 ms loop)
 #define LONG_MS 700
@@ -94,9 +98,14 @@ bool touch_travel(int *travel) {
 }
 
 static volatile bool s_finger;  // a finger is on the strip now
+static volatile uint32_t s_presses;  // finger landings so far
 
 bool touch_down(void) {
   return s_finger;
+}
+
+uint32_t touch_presses(void) {
+  return s_presses;
 }
 
 static void touch_task(void *arg) {
@@ -137,7 +146,7 @@ static void touch_task(void *arg) {
         if (abs(travel) > s_max_travel) {
           s_max_travel = abs(travel);
         }
-        if (!s_dragging && !s_long_sent && abs(travel) >= DRAG_MIN) {
+        if (!s_dragging && !s_long_sent && abs(travel) >= (zone_of(start) == 1 ? DRAG_MIN_MID : DRAG_MIN_END)) {
           s_dragging = true;
           post(TOUCH_DRAG, start, travel, 0);
         }
@@ -150,6 +159,7 @@ static void touch_task(void *arg) {
       released(now, start, last);
     }
 
+    if (down && !s_finger) s_presses++;
     s_finger = down;
     // A long press is a still finger: not one that dragged away and came back.
     if (down && !s_long_sent && now - t_down >= LONG_MS && s_max_travel < TAP_MAX) {

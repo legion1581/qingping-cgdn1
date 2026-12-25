@@ -37,6 +37,8 @@
 #include "hk.h"
 #include "games.h"
 #include "wifiui.h"
+#include "histui.h"
+#include "trend.h"
 #include "menu.h"
 #include "levels.h"
 #include "net.h"
@@ -419,6 +421,17 @@ static void draw_tiles(const sensors_t *d, int dir, float u) {
   tiles_draw(&td, tile_big(), dir, u);
 }
 
+// The trend arrow at the bottom right of a reading's page (7 x 9): up rising, down falling.
+static void trend_arrow(int dir, int x, int y) {
+  if (!dir) return;
+  int tip = dir > 0 ? y : y + 8, s = dir > 0 ? 1 : -1;
+  gfx_fill(x + 3, y, 1, 9, 15);  // shaft
+  for (int i = 1; i <= 3; i++) {  // head
+    gfx_pixel(x + 3 - i, tip + s * i, 15);
+    gfx_pixel(x + 3 + i, tip + s * i, 15);
+  }
+}
+
 static void render(int p, uint8_t *fb, bool header, int dx, int dy) {
   sensors_t d;
   sensors_get(&d);
@@ -460,6 +473,7 @@ static void render(int p, uint8_t *fb, bool header, int dx, int dy) {
   value_text(p, &d, v, sizeof(v));
   stockui_set_font(settings()->digit_font);
   stockui_value(p, v, dx, dy);
+  trend_arrow(trend_dir(p), GFX_W - 12 + dx, 112 + dy);
 }
 
 static void show(const uint8_t *fb) {
@@ -756,9 +770,11 @@ static void menu_result(menu_result_t r) {
     refresh();
   } else if (r == MENU_RESTART) {
     restart_now();
-  } else if (r == MENU_GAME || r == MENU_GAME_BALL || r == MENU_GAME_ROAD) {
+  } else if (r == MENU_GAME || r == MENU_GAME_BALL || r == MENU_GAME_ROAD || r == MENU_GAME_SKY) {
     // until the player leaves; then back to the list
-    (r == MENU_GAME ? game_run : r == MENU_GAME_BALL ? game_ball : game_road)(s_touch_q, s_page_a, show);
+    void (*game)(QueueHandle_t, uint8_t *, void (*)(const uint8_t *)) =
+        r == MENU_GAME ? game_run : r == MENU_GAME_BALL ? game_ball : r == MENU_GAME_ROAD ? game_road : game_sky;
+    game(s_touch_q, s_page_a, show);
     s_last_input = now_ms();
     s_overlay_until = now_ms() + MENU_MS;
     refresh();
@@ -836,6 +852,14 @@ static void tiles_rotate(int dir) {
   refresh();
 }
 
+static bool hist_now(metric_t m, float *v) {
+  sensors_t d;
+  sensors_get(&d);
+  if (!value_ok(m, &d)) return false;
+  *v = value_num(m, &d);
+  return true;
+}
+
 static void handle_touch(const touch_event_t *e) {
   if (e->kind == TOUCH_HOLD) return;  // Wi-Fi setup is in the menu now
   if (wake()) {
@@ -846,7 +870,13 @@ static void handle_touch(const touch_event_t *e) {
     return;
   }
   if (e->kind == TOUCH_LONG && e->zone == 1) {
-    menu_show();  // a long press in the middle opens the menu on any page
+    if (s_page < METRIC_COUNT) {
+      hist_view(s_touch_q, s_page_a, show, (metric_t)s_page, hist_now);  // a reading's history
+      s_last_input = now_ms();
+      refresh();
+    } else {
+      menu_show();  // elsewhere a long press in the middle opens the menu
+    }
     return;
   }
   if (e->kind == TOUCH_TAP && e->zone == 1 && s_page == PAGE_SETTINGS) {
@@ -1037,6 +1067,20 @@ void ui_run(QueueHandle_t touch_q) {
     if (s_display_on && !s_saver && s_overlay == OVL_NONE) {
       float want = header_shown() ? 0.0f : 1.0f;
       if (want != s_full) full_to(want);
+    }
+    // a sample of every reading a minute, for the trend arrows
+    static int64_t last_trend;
+    if (now - last_trend >= TREND_SAMPLE_MS) {
+      last_trend = now;
+      sensors_t d;
+      sensors_get(&d);
+      float v[METRIC_COUNT];
+      bool ok[METRIC_COUNT];
+      for (int m = 0; m < METRIC_COUNT; m++) {
+        ok[m] = value_ok((metric_t)m, &d);
+        v[m] = value_num((metric_t)m, &d);
+      }
+      trend_push(v, ok);
     }
     // pages turning by themselves, paused for a minute after any input
     static int64_t last_rotate;
