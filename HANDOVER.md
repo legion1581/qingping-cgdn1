@@ -738,3 +738,8 @@ boot logo, all screensaver previews).
   moves up FULL_LIFT 15 rows to the middle (and the strip then moves whole frames); the tiles stretch over 128 rows
   (tiles_data_t.full: big 48 rows, small 39) with values up to scale 6 / 4, fitted to the tile width (fit_k).
 - A touch first slides the bar back, then does its job. Tiles with the bar are unchanged pixel for pixel.
+- Installed on the unit 2026-12-24 via the updater (miio_fw1; 0.2.39 kept in miio_fw2).
+
+### 0.2.41 (2026-12-24): brand wordmark on the boot screen
+- `tools/gen_boot_logo.py --robolegion`: ROBO light (1 px strokes, condensed 2.5 x 3.5) and LEGION heavy
+  (4 px strokes, scale 3), one height (22 px), 153 px wide, as website/logo_final/robolegion_wordmark.svg sets it.

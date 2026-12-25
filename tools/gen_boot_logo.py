@@ -5,6 +5,8 @@ C bitmap in firmware/components/stockui/boot_logo.c. Pixels >= 128 are lit.
     tools/gen_boot_logo.py [PNG]
     tools/gen_boot_logo.py --wordmark TEXT   # draw TEXT in the screen's pixel font (2 px strokes,
                                              # scale 3) into assets/boot_logo.png first
+    tools/gen_boot_logo.py --robolegion      # the RoboLegion wordmark as the brand sets it:
+                                             # ROBO light, LEGION heavy, same height
 """
 import os, sys
 from PIL import Image
@@ -17,6 +19,50 @@ if len(sys.argv) > 2 and sys.argv[1] == "--wordmark":
     w = pixel_font.word(sys.argv[2], 3, stroke=2, gap=2)
     canvas = Image.new("L", (160, 128), 0)
     canvas.paste(w.convert("L"), ((160 - w.width) // 2, (128 - w.height) // 2))
+    canvas.save(src)
+elif len(sys.argv) > 1 and sys.argv[1] == "--robolegion":
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import pixel_font
+    from PIL import ImageDraw
+
+    def glyph(ch, kx, ky, st):
+        """pixel_font strokes at scale kx x ky with st-pixel lines: (image, width)."""
+        pts, gw = pixel_font.glyph_pixels(ch)
+        X = lambda g: round(g * kx)
+        Y = lambda g: round(g * ky)
+        W, H = X(gw - 1) + st, Y(6) + st
+        im = Image.new("L", (W, H), 0)
+        d = ImageDraw.Draw(im)
+        for x, y in pts:
+            for dx, dy in ((1, 0), (0, 1), (1, 1), (-1, 1)):
+                q = (x + dx, y + dy)
+                if q not in pts:
+                    continue
+                if dx and dy:
+                    if (x + dx, y) in pts or (x, y + dy) in pts:
+                        continue  # the square corner draws it
+                    for s in range(st):
+                        d.line((X(x) + s, Y(y), X(q[0]) + s, Y(q[1])), fill=255)
+                else:
+                    d.rectangle((X(min(x, q[0])), Y(min(y, q[1])), X(max(x, q[0])) + st - 1, Y(max(y, q[1])) + st - 1), fill=255)
+        return im, W
+
+    # the brand wordmark (website/logo_final): ROBO light and condensed, LEGION heavy, one height
+    parts = [("ROBO", 2.5, 3.5, 1), ("LEGION", 3.0, 3.0, 4)]
+    gap, word_gap = 2, 3
+    ims = []
+    for i, (word, kx, ky, st) in enumerate(parts):
+        for j, ch in enumerate(word):
+            g, w = glyph(ch, kx, ky, st)
+            ims.append((g, w, word_gap if j == len(word) - 1 and i < len(parts) - 1 else gap))
+    total = sum(w + g for _, w, g in ims) - ims[-1][2]
+    height = max(im.height for im, _, _ in ims)
+    canvas = Image.new("L", (160, 128), 0)
+    x, y = (160 - total) // 2, (128 - height) // 2
+    for im, w, g in ims:
+        canvas.paste(im, (x, y + height - im.height))
+        x += w + g
+    print(f"wordmark {total} x {height} px")
     canvas.save(src)
 elif len(sys.argv) > 1:
     src = sys.argv[1]
