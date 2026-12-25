@@ -37,6 +37,10 @@ int board_battery_mv(void);
 
 void board_pm_power(bool on);
 void board_led(uint8_t r, uint8_t g, uint8_t b);  // 0..255 each
+// Fades the light to (r, g, b) over ms in the LED controller itself, so it stays smooth while
+// the CPU is busy (flash writes). Values are linear light 0..255 (gamma-corrected here). Returns
+// at once; a later board_led() or board_led_fade() waits for a running fade to end.
+void board_led_fade(uint8_t r, uint8_t g, uint8_t b, int ms);
 
 // Drops the power latch. On battery the unit switches off once the button is released;
 // on USB it keeps running (the caller shows a dark "off" state instead).

@@ -217,13 +217,24 @@ static float value_num(metric_t m, const sensors_t *d) {
 
 // --------------------------------------------------------------------------- light
 
-// While an update installs: the hue goes round once every 3 s, at the set brightness.
+// While an update installs: the hue goes round once every RAINBOW_MS at the set brightness.
+// The LED controller fades between RAINBOW_STEPS points on the colour wheel by itself, so the
+// colours glide even while flash writes hold up this task.
+#define RAINBOW_MS 4800
+#define RAINBOW_STEPS 24
 static void led_rainbow(void) {
+  static int64_t next;
+  static int step;
   if (!settings()->led_on) {
     board_led(0, 0, 0);
     return;
   }
-  float h = (float)(now_ms() % 3000) / 500.0f;  // 0..6, one sextant per colour pair
+  int64_t now = now_ms();
+  if (now < next) return;
+  const int seg = RAINBOW_MS / RAINBOW_STEPS;
+  next = now + seg;
+  step = (step + 1) % RAINBOW_STEPS;
+  float h = 6.0f * step / RAINBOW_STEPS;  // 0..6, one sextant per colour pair
   float x = h - (int)h, k = 255.0f * settings()->led_level / 100.0f;
   float r, g, b;
   switch ((int)h) {
@@ -234,7 +245,7 @@ static void led_rainbow(void) {
     case 4: r = x, g = 0, b = 1; break;
     default: r = 1, g = 0, b = 1 - x; break;
   }
-  board_led((uint8_t)(r * k), (uint8_t)(g * k), (uint8_t)(b * k));
+  board_led_fade((uint8_t)(r * k), (uint8_t)(g * k), (uint8_t)(b * k), seg);
 }
 
 static void update_led(const sensors_t *d) {

@@ -836,3 +836,13 @@ boot logo, all screensaver previews).
   the menu's title rule are now dotted (one pixel in three). Watch for the same effect on
   other wide lit areas (menu selection bar, Bounce Ball brick rows).
 - 0.3.3 published and installed on the unit 2026-12-24 via the updater (miio_fw1; 0.3.2 kept in miio_fw2). First compressed download confirmed in the log: 'gzipped image, 1122963 bytes' -> '1122963 bytes in, 1672128 bytes written', ~44 s.
+
+### 0.3.4 (2026-12-25): smooth rainbow
+
+- The update rainbow stepped: it was set from the ui loop, which stalls while flash is written,
+  and linear 8-bit values step coarsely at the dim end. Now `board_led_fade()` hands each
+  segment to the LEDC hardware fade (`ledc_fade_func_install(0)`, `ledc_set_fade_time_and_start`
+  NO_WAIT), 24 points round the wheel in 4.8 s, gamma 2.5 at the points. Once fades are in use
+  `board_led()` switches to `ledc_set_duty_and_update` (waits for a running fade, <= 200 ms).
+- Emulator, during a .gz upload: 116 LED changes in 6 s in small steps (1,2,3,4,7,10,12,15...)
+  vs one jump per 250 ms before.

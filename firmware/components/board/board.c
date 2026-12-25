@@ -1,5 +1,6 @@
 #include "board.h"
 
+#include <math.h>
 #include <string.h>
 #include "driver/gpio.h"
 #include "driver/ledc.h"
@@ -176,16 +177,44 @@ void board_pm_power(bool on) {
   gpio_set_level(PIN_RAIL_B, on ? 0 : 1);  // fan runs with RAIL_B low
 }
 
-void board_led(uint8_t r, uint8_t g, uint8_t b) {
-  const uint8_t v[3] = {r, g, b};
-  bool lit = r || g || b;
+static bool s_fades;  // the fade service is installed (first board_led_fade)
+
+static void led_lock(bool lit) {
   if (s_led_lock && lit != s_led_locked) {
     s_led_locked = lit;
     lit ? esp_pm_lock_acquire(s_led_lock) : esp_pm_lock_release(s_led_lock);
   }
+}
+
+void board_led(uint8_t r, uint8_t g, uint8_t b) {
+  const uint8_t v[3] = {r, g, b};
+  led_lock(r || g || b);
   for (int i = 0; i < 3; i++) {
-    ledc_set_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i, (uint32_t)v[i] * 1023 / 255);
-    ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i);
+    uint32_t duty = (uint32_t)v[i] * 1023 / 255;
+    if (s_fades) {
+      // with fades in use: the thread-safe call, which waits for a running fade to end
+      ledc_set_duty_and_update(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i, duty, 0);
+    } else {
+      ledc_set_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i, duty);
+      ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i);
+    }
+  }
+}
+
+void board_led_fade(uint8_t r, uint8_t g, uint8_t b, int ms) {
+  if (!s_fades) {
+    if (ledc_fade_func_install(0) != ESP_OK) {
+      board_led(r, g, b);
+      return;
+    }
+    s_fades = true;
+  }
+  const uint8_t v[3] = {r, g, b};
+  led_lock(r || g || b);
+  for (int i = 0; i < 3; i++) {
+    float x = v[i] / 255.0f;
+    uint32_t duty = (uint32_t)(1023.0f * x * x * sqrtf(x) + 0.5f);  // gamma 2.5: even steps to the eye
+    ledc_set_fade_time_and_start(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i, duty, ms, LEDC_FADE_NO_WAIT);
   }
 }
 
