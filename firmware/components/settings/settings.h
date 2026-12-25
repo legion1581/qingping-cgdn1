@@ -61,9 +61,7 @@ typedef struct {
   bool co2_alert_on;        // flash the light red above co2_alert_ppm
   uint16_t co2_alert_ppm;   // also HomeKit "CO2 detected" and MQTT co2_alert (off 100 ppm below)
   bool clock_page;          // an extra page with the time and date
-  uint8_t theme;            // 0 Carousel (a page per reading, fonts and screensavers), 1 Tiles
-  bool sb_hide;             // hide the status bar after sb_hide_s without a touch (both themes)
-  uint16_t sb_hide_s;
+  uint8_t tile_big;         // the reading in the big tile of the tiles page (metric_t, CO2)
   uint8_t oled_mhz;         // panel SPI clock, MHz (0 = default; not on the page, for testing)
   bool clock_24h;
   bool rotate_on;           // turn the pages by themselves

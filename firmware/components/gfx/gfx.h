@@ -35,6 +35,8 @@ void gfx_pixel(int x, int y, uint8_t level);
 // Limits every call below to the rectangle (clipped to the screen); gfx_noclip() lifts it.
 void gfx_clip(int x, int y, int w, int h);
 void gfx_noclip(void);
+// Text cut out of what is under it (cleared pixels) instead of drawn; off by default.
+void gfx_cut(bool on);
 void gfx_fill(int x, int y, int w, int h, uint8_t level);
 void gfx_frame(int x, int y, int w, int h, uint8_t level);
 void gfx_hline(int x, int y, int w, uint8_t level);

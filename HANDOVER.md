@@ -751,3 +751,21 @@ boot logo, all screensaver previews).
   to row 10 (STOCK_DOTS_Y) to sit on their centre. The old stock_wifi / stock_bolt / stock_battery_full bitmaps are no
   longer drawn.
 - Installed on the unit 2026-12-24 via the updater (miio_fw1; 0.2.41 kept in miio_fw2).
+
+### 0.2.43: one carousel with a settings menu (2026-12-24)
+- Themes are gone (`theme`, `sb_hide`, `sb_hide_s` removed from settings, the web page and the
+  API; their NVS keys are left unused). Pages: tiles, Temp, RH, CO2, PM2.5, PM10, weather and
+  clock if on, Settings. The ends and swipes move the strip on every page (the tile-turning code
+  in ui.c is gone; tiles.c still has the choreography, used by saver_host style 101 only).
+- `tile_big` (new, default CO2): the reading in the big tile; menu Pages → Big tile and the web
+  page's Display group.
+- The status bar always hides after 30 s without a touch (SB_HIDE_MS), no setting.
+- components/ui/menu.c: the on-screen menu (OVL_MENU). Middle tap on the Settings page or a long
+  middle press anywhere opens it; ends move (left = down), middle selects, long middle = back,
+  a swipe moves a row per 30 travel; closes after 30 s. Rows: submenu, switch (sliding knob),
+  choice (tap steps, wraps), action, read-only, Back. BT proxy / HomeKit / Restart ask first
+  ("Restart?") and restart from the ui task (esp_restart wrap hands over to an internal stack).
+- gfx_cut(): text cut out of a lit bar (gfx_text otherwise only brightens).
+- Emulator after a PC reboot: run `tools/btvirt.sh start`, then power-cycle the sim (the
+  bridge mounts /tmp/bt-server-bredrle at QEMU start), else NimBLE logs HCI timeouts.
+- Release image 1636 KB of 1920 KB.

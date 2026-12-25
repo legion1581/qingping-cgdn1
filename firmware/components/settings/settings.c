@@ -37,7 +37,7 @@ static void defaults(settings_t *c) {
   c->saver_on = true;
   c->screensaver_s = 120;
   c->saver_style = 0;
-  c->sb_hide_s = 30;
+  c->tile_big = 2;  // CO2 (METRIC_CO2)
   c->display_off_s = 600;
   c->homekit = true;
   c->hk_mfi = true;
@@ -181,11 +181,9 @@ esp_err_t settings_init(void) {
     get_bool(h, "co2a_on", &s_cfg.co2_alert_on);
     if (nvs_get_u16(h, "co2a_ppm", &u16) == ESP_OK) s_cfg.co2_alert_ppm = u16;
     get_bool(h, "clk_page", &s_cfg.clock_page);
-    get_u8(h, "theme", &s_cfg.theme);
     get_u8(h, "oled_mhz", &s_cfg.oled_mhz);
-    get_bool(h, "sb_hide", &s_cfg.sb_hide);
-    if (nvs_get_u16(h, "sb_hide_s", &u16) == ESP_OK) s_cfg.sb_hide_s = u16;
-    if (s_cfg.theme > 1) s_cfg.theme = 0;
+    get_u8(h, "tile_big", &s_cfg.tile_big);
+    if (s_cfg.tile_big > 4) s_cfg.tile_big = 2;
     if (s_cfg.saver_style == 2) s_cfg.saver_style = 0;  // Overview went in 0.2.37
     get_bool(h, "clk_24", &s_cfg.clock_24h);
     get_bool(h, "rot_on", &s_cfg.rotate_on);
@@ -267,10 +265,8 @@ esp_err_t settings_save(void) {
   nvs_set_u8(h, "co2a_on", s_cfg.co2_alert_on);
   nvs_set_u16(h, "co2a_ppm", s_cfg.co2_alert_ppm);
   nvs_set_u8(h, "clk_page", s_cfg.clock_page);
-  nvs_set_u8(h, "theme", s_cfg.theme);
   nvs_set_u8(h, "oled_mhz", s_cfg.oled_mhz);
-  nvs_set_u8(h, "sb_hide", s_cfg.sb_hide);
-  nvs_set_u16(h, "sb_hide_s", s_cfg.sb_hide_s);
+  nvs_set_u8(h, "tile_big", s_cfg.tile_big);
   nvs_set_u8(h, "clk_24", s_cfg.clock_24h);
   nvs_set_u8(h, "rot_on", s_cfg.rotate_on);
   nvs_set_u8(h, "btp_on", s_cfg.bt_proxy);

@@ -20,10 +20,9 @@ OUT = os.path.join(C, "web", "www", "saver_previews.bin")
 W, H = 160, 128
 FB = W * H // 2
 # (style, frames, ticks per frame, ms per tick): the screensavers offered (2, Overview, went in
-# 0.2.37), then the Carousel and Tiles themes (saver_host styles 100 / 101). The page's canvases
-# take them in this order (data-prev).
-ENTRIES = [(0, 120, 1, 50), (1, 100, 3, 50), (3, 60, 1, 40), (4, 1, 1, 1000), (5, 1, 1, 1000),
-           (100, 0, 1, 50), (101, 0, 1, 50)]
+# 0.2.37). The page's canvases take them in this order (data-prev). (saver_host also draws the
+# old theme previews, styles 100 / 101, no longer on the page.)
+ENTRIES = [(0, 120, 1, 50), (1, 100, 3, 50), (3, 60, 1, 40), (4, 1, 1, 1000), (5, 1, 1, 1000)]
 SKIP = 0
 
 

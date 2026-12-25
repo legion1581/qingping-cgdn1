@@ -16,6 +16,12 @@ void gfx_clip(int x, int y, int w, int h) {
   s_y1 = y + h > GFX_H ? GFX_H : y + h;
 }
 
+static bool s_cut;  // gfx_text clears its pixels instead (dark text on a lit bar)
+
+void gfx_cut(bool on) {
+  s_cut = on;
+}
+
 void gfx_noclip(void) {
   s_x0 = s_y0 = 0;
   s_x1 = GFX_W;
@@ -116,6 +122,10 @@ int gfx_text(const gfx_font_t *f, int x, int y, const char *s, uint8_t level, gf
         }
         int px = x + g->x + gx, py = y + g->y + gy;
         if (px < s_x0 || px >= s_x1 || py < s_y0 || py >= s_y1) {
+          continue;
+        }
+        if (s_cut) {
+          if (cov >= 8) gfx_pixel(px, py, 0);
           continue;
         }
         uint8_t v = (uint8_t)((cov * level + 7) / 15);

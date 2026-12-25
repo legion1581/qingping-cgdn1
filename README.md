@@ -11,9 +11,10 @@ cloud account, a month of history on the device, and a web page for everything.
   air quality, battery.
 - **Home Assistant**: MQTT discovery, and a **Bluetooth proxy** that forwards nearby sensors and
   connects to up to 3 Bluetooth devices.
-- **Screen**: two themes: Carousel, the familiar pages you drag, with five number fonts and
-  five screensavers; or Tiles, all five readings on one screen that turn round when you tap or swipe. The status bar can hide after a while, so the readings fill the screen.
-  Weather and clock pages, a status bar that can hide itself, night mode.
+- **Screen**: pages you drag or tap through: all five readings as tiles, a page per reading
+  (five number fonts), weather and clock pages, and Settings, a menu worked with the touch strip
+  (switches, choices, network, HomeKit, battery, about). Five screensavers, night mode; the
+  status bar hides after 30 s so the readings fill the screen.
 - **Web page** at `http://airmonitor-xxxx.local/`: readings, 30-day history, settings, status.
 - **Updates from GitHub releases**, installed when you tap Install.
 

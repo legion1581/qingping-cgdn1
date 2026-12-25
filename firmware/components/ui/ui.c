@@ -1,22 +1,21 @@
-// Screen, touch, button and status light, behaving like the stock 4.8.5 firmware:
-//   - five pages in stock order (PM2.5, PM10, CO2, temperature, humidity), stock's layout
-//     with our own artwork (components/stockui). Pages sit on a strip (stock's carousel): a moving finger
-//     drags it and it stops when the finger stops (finger toward the left end = next page);
-//     on release a flick goes on to the neighbour, otherwise it settles on the nearest page.
-//     A tap at an end changes page (left end = next, right end = previous, both wrap). The
-//     header stays put; its page dots follow the page nearest the centre;
-//   - status light in the stock level colour of the page shown (components/levels);
-//   - themes (`theme`): 0 Carousel, the pages above; 1 Tiles, one screen of tiles
-//     (components/tiles, no weather or clock page) that a swipe drags round or a tap turns;
-//   - Carousel only: after `screensaver_s` idle (switch `saver_on`) a screensaver
-//     (components/saver): stock's drifting reading or one of our styles (`saver_style`); any
-//     touch ends it;
-//   - `sb_hide`: the status bar hides after `sb_hide_s` without a touch (both themes);
+// Screen, touch, button and status light:
+//   - pages on a strip (stock's carousel): the tiles (all five readings), then temperature,
+//     humidity, CO2, PM2.5 and PM10 in stock's layout with our own artwork (components/stockui),
+//     the weather and clock pages if on, and Settings last. A moving finger drags the strip
+//     and it stops when the finger stops (finger toward the left end = next page); on release a
+//     flick goes on to the neighbour, otherwise it settles on the nearest page. A tap at an end
+//     changes page (left end = next, right end = previous, both wrap);
+//   - Settings: a tap in the middle there (or a long press in the middle anywhere) opens the
+//     settings menu (menu.c), worked with the strip: the ends move, the middle selects;
+//   - the status bar slides away after SB_HIDE_MS without a touch, so the page has the whole
+//     screen; a touch brings it back;
+//   - status light in the stock level colour of the reading shown (components/levels);
+//   - after `screensaver_s` idle (switch `saver_on`) a screensaver (components/saver); any touch
+//     ends it;
 //   - on battery the display goes off after `display_off_s` idle.
 // Firmware update (web page or network push): stock's update screen (arrow, bar in 10 % steps)
 // with the status light white, until the device restarts or the upload fails.
-// Additions: a long press in the middle shows device info (address, HomeKit code); holding
-// either end for 7 s (stock's network-reset gesture) starts Wi-Fi setup mode.
+// Holding either end for 7 s (stock's network-reset gesture) starts Wi-Fi setup mode.
 #include "ui.h"
 
 #include <assert.h>
@@ -34,7 +33,9 @@
 #include "fonts.h"
 #include "freertos/task.h"
 #include "gfx.h"
+#include "esp_system.h"
 #include "hk.h"
+#include "menu.h"
 #include "levels.h"
 #include "net.h"
 #include "esp_random.h"
@@ -55,12 +56,13 @@ static const char *TAG = "ui";
 #define REFRESH_MS 500
 #define SPLASH_MIN_MS 2000  // the boot logo stays at least this long
 #define BODY_Y 21  // rows from here down move on a page change; the header stays (stock: rows 39-124; the tiles start at 22)
-#define OVERLAY_MS 15000
+#define MENU_MS 30000          // the menu closes after this long without a touch
+#define SB_HIDE_MS 30000       // the status bar hides after this long without a touch
 #define NIGHT_DIM 8            // night mode: screen contrast and the light at an eighth
 #define NIGHT_SHOW_MS 30000    // night mode "screen off": a touch shows it this long
 #define ROTATE_PAUSE_MS 60000  // auto-rotate waits this long after a touch
 
-typedef enum { OVL_NONE, OVL_INFO, OVL_SETUP } overlay_t;
+typedef enum { OVL_NONE, OVL_MENU, OVL_SETUP } overlay_t;
 
 // Screen buffers (10 KB each) live in PSRAM: the panel is fed by the CPU, not DMA (oled.c),
 // and internal RAM is kept for Wi-Fi, Bluetooth and task stacks. ui_buffers() allocates them.
@@ -84,23 +86,27 @@ static void ui_buffers(void) {
   s_frame = fb_alloc();
 }
 
-static int s_page;  // page id: metric_t (stock order), then PAGE_WEATHER and PAGE_CLOCK if on
+static int s_page = METRIC_COUNT + 2;  // page id: metric_t, PAGE_WEATHER, PAGE_CLOCK, PAGE_TILES, PAGE_SETTINGS
 #define PAGE_WEATHER METRIC_COUNT
 #define PAGE_CLOCK (METRIC_COUNT + 1)
-#define PAGE_TILES (METRIC_COUNT + 2)  // the five readings on one screen (the Tiles theme)
-#define PAGES_MAX (METRIC_COUNT + 3)
-static int s_tile_sel = METRIC_CO2;    // the reading in the big tile
+#define PAGE_TILES (METRIC_COUNT + 2)     // the five readings on one screen
+#define PAGE_SETTINGS (METRIC_COUNT + 3)  // opens the menu
+#define PAGES_MAX (METRIC_COUNT + 4)
+
+static metric_t tile_big(void) {
+  uint8_t m = settings()->tile_big;
+  return m < METRIC_COUNT ? (metric_t)m : METRIC_CO2;
+}
 
 // The pages shown, in order; returns the count.
 static int page_list(int *ids) {
+  static const uint8_t ORDER[] = {METRIC_TEMP, METRIC_RH, METRIC_CO2, METRIC_PM25, METRIC_PM10};
   int n = 0;
-  if (settings()->theme == 1) {
-    ids[n++] = PAGE_TILES;  // the Tiles theme is one screen: no weather or clock page
-    return n;
-  }
-  for (int m = 0; m < METRIC_COUNT; m++) ids[n++] = m;
+  ids[n++] = PAGE_TILES;
+  for (int i = 0; i < METRIC_COUNT; i++) ids[n++] = ORDER[i];
   if (settings()->weather_on) ids[n++] = PAGE_WEATHER;
   if (settings()->clock_page) ids[n++] = PAGE_CLOCK;
+  ids[n++] = PAGE_SETTINGS;
   return n;
 }
 
@@ -125,22 +131,14 @@ static int first_page(void) {
   return ids[0];
 }
 
-// The page shown was switched off: the tiles fall back to the big tile's page, else the first.
+// The page shown was switched off: back to the first (the tiles).
 static void fix_page(void) {
-  if (page_index(s_page) >= 0) return;
-  int old = s_page;
-  if (old == PAGE_TILES && page_index(s_tile_sel) >= 0) {
-    s_page = s_tile_sel;
-  } else {
-    s_page = first_page();
-    if (s_page == PAGE_TILES && old < METRIC_COUNT) s_tile_sel = old;  // its reading goes big
-  }
+  if (page_index(s_page) < 0) s_page = first_page();
 }
 
-// The metric the light and the screensaver follow on page p (the tiles: the big one; the
-// weather and clock pages: PM2.5).
+// The metric the light and the screensaver follow on page p (the others: the big tile's).
 static metric_t page_metric(int p) {
-  return p < METRIC_COUNT ? (metric_t)p : p == PAGE_TILES ? (metric_t)s_tile_sel : METRIC_PM25;
+  return p < METRIC_COUNT ? (metric_t)p : tile_big();
 }
 static bool s_display_on = true;
 static bool s_night;      // night mode is in effect now
@@ -149,7 +147,7 @@ static bool s_saver;
 static overlay_t s_overlay;
 static int64_t s_overlay_until;
 static int64_t s_last_input;
-// Full screen: 0 with the status bar, 1 with it hidden (sb_hide); between while it slides away
+// Full screen: 0 with the status bar, 1 with it hidden; between while it slides away
 // or back. The bar slides up off the screen, a Carousel page moves up by FULL_LIFT to the middle
 // of the whole screen and the tiles stretch over it.
 static float s_full;
@@ -271,91 +269,6 @@ static bool bt_icon(void) {
   return b.on && b.scanning && b.subscribed > 0;
 }
 
-// Shortens s with ".." until it fits maxw pixels in f.
-static void fit_text(const gfx_font_t *f, char *s, int maxw) {
-  size_t n = strlen(s);
-  if (gfx_text_width(f, s) <= maxw) return;
-  while (n > 2) {
-    s[--n] = 0;
-    char t[64];
-    snprintf(t, sizeof(t), "%s..", s);
-    if (gfx_text_width(f, t) <= maxw) {
-      strlcpy(s + n, "..", 3);
-      return;
-    }
-  }
-}
-
-// One section header: a small dim label on the left, a status word on the right.
-static void info_header(int y, const char *label, const char *status) {
-  gfx_text(&font_small, 3, y, label, 9, GFX_LEFT);
-  char s[40];
-  strlcpy(s, status, sizeof(s));
-  fit_text(&font_small, s, GFX_W - 6 - gfx_text_width(&font_small, label) - 8);
-  gfx_text(&font_small, GFX_W - 2, y, s, 15, GFX_RIGHT);
-}
-
-// A centred value line: medium if it fits, small otherwise.
-static void info_value(int y, const char *s, int level) {
-  bool med = gfx_text_width(&font_medium, s) <= GFX_W - 4;
-  gfx_text(med ? &font_medium : &font_small, GFX_W / 2, med ? y : y + 2, s, level, GFX_CENTER);
-}
-
-// The info screen (long press in the middle of the strip): name, then a Wi-Fi and a HomeKit
-// section, then firmware and uptime. Pixel fonts only, so it stays clean on the 1-bit panel.
-static void draw_info(void) {
-  char line[64];
-  net_status_t n;
-  net_status(&n);
-  hk_status_t h;
-  hk_status(&h);
-
-  strlcpy(line, settings()->name, sizeof(line));
-  fit_text(&font_small, line, GFX_W - 4);
-  gfx_text(&font_small, GFX_W / 2, 2, line, 15, GFX_CENTER);
-  gfx_hline(0, 16, GFX_W, 6);
-
-  // Wi-Fi: network on the right, address big, host name under it
-  if (n.sta_up) {
-    info_header(19, "WI-FI", n.ssid);
-    info_value(33, n.ip, 15);
-    snprintf(line, sizeof(line), "%s.local", n.host);
-    fit_text(&font_small, line, GFX_W - 4);
-    gfx_text(&font_small, GFX_W / 2, 50, line, 10, GFX_CENTER);
-  } else if (n.ap_on) {
-    info_header(19, "WI-FI", "setup");
-    info_value(33, n.ap_ssid, 15);
-    gfx_text(&font_small, GFX_W / 2, 50, "join it to set up Wi-Fi", 10, GFX_CENTER);
-  } else {
-    info_header(19, "WI-FI", n.ssid[0] ? "connecting" : "not set up");
-    gfx_text(&font_small, GFX_W / 2, 36, "hold an end 7 s", 10, GFX_CENTER);
-    gfx_text(&font_small, GFX_W / 2, 50, "to set up Wi-Fi", 10, GFX_CENTER);
-  }
-  gfx_hline(0, 66, GFX_W, 6);
-
-  // HomeKit: paired state on the right, the setup code on its own line
-  info_header(69, "HOMEKIT", !h.running ? "off" : (h.paired ? "paired" : "not paired"));
-  if (h.running && h.code[0]) {
-    info_value(83, h.code, 15);
-  } else if (h.running) {
-    gfx_text(&font_small, GFX_W / 2, 86, "code on the label", 10, GFX_CENTER);
-  }
-  gfx_hline(0, 103, GFX_W, 6);
-
-  // footer: firmware left, uptime right
-  snprintf(line, sizeof(line), "FW %s", esp_app_get_description()->version);
-  gfx_text(&font_small, 3, 108, line, 10, GFX_LEFT);
-  int64_t up = esp_timer_get_time() / 60000000;  // minutes
-  if (up >= 1440) {
-    snprintf(line, sizeof(line), "up %dd %dh", (int)(up / 1440), (int)(up % 1440 / 60));
-  } else if (up >= 60) {
-    snprintf(line, sizeof(line), "up %dh %dm", (int)(up / 60), (int)(up % 60));
-  } else {
-    snprintf(line, sizeof(line), "up %dm", (int)up);
-  }
-  gfx_text(&font_small, GFX_W - 2, 108, line, 10, GFX_RIGHT);
-}
-
 // Stock's update screen, pixel for pixel (captured from stock 4.8.5 on the simulator): an
 // outlined up arrow over three bars, and a 114 x 7 frame whose inner bar grows in 10 % steps
 // of 11 px (1 % already shows the first step, like stock).
@@ -463,11 +376,9 @@ static void draw_weather(int dx, int dy) {
   stockui_weather(weather_icon(w.code, w.day), v, text, f, dx, dy);
 }
 
-// Renders page p into fb; `header` false for the screensaver.
-// The status bar shows unless it hides after sb_hide_s without a touch (any touch brings it back).
+// The status bar shows until SB_HIDE_MS without a touch (any touch brings it back).
 static bool header_shown(void) {
-  const settings_t *c = settings();
-  return !c->sb_hide || now_ms() - s_last_input < (int64_t)c->sb_hide_s * 1000;
+  return now_ms() - s_last_input < SB_HIDE_MS;
 }
 
 static void draw_header(int p, const sensors_t *d) {
@@ -483,6 +394,7 @@ static void draw_header(int p, const sensors_t *d) {
   }
 }
 
+// Renders page p into fb; `header` false for the screensaver.
 static void draw_tiles(const sensors_t *d, int dir, float u) {
   char text[METRIC_COUNT][16];
   tiles_data_t td = {.temp_f = settings()->temp_f, .full = s_full};
@@ -490,7 +402,7 @@ static void draw_tiles(const sensors_t *d, int dir, float u) {
     value_text(m, d, text[m], sizeof text[m]);
     td.text[m] = text[m];
   }
-  tiles_draw(&td, s_tile_sel, dir, u);
+  tiles_draw(&td, tile_big(), dir, u);
 }
 
 static void render(int p, uint8_t *fb, bool header, int dx, int dy) {
@@ -502,8 +414,8 @@ static void render(int p, uint8_t *fb, bool header, int dx, int dy) {
     draw_ota(s_ota);
     return;
   }
-  if (s_overlay == OVL_INFO) {
-    draw_info();
+  if (s_overlay == OVL_MENU) {
+    menu_draw();
     return;
   }
   if (s_overlay == OVL_SETUP) {
@@ -516,6 +428,10 @@ static void render(int p, uint8_t *fb, bool header, int dx, int dy) {
   dy -= (int)lroundf(FULL_LIFT * s_full);
   if (p == PAGE_TILES) {
     draw_tiles(&d, 0, 0.0f);
+    return;
+  }
+  if (p == PAGE_SETTINGS) {
+    menu_page(dx, dy);
     return;
   }
   if (p == PAGE_WEATHER) {
@@ -604,11 +520,16 @@ static int page_step(int step) {
   return ids[((i + step) % n + n) % n];
 }
 
-static void strip_prepare(void) {
+static int s_next, s_prev;  // the pages either side on the strip
+
+// The strip around the current page: `step` pages on (+) or back (-) as the neighbour that way.
+static void strip_prepare(int step) {
   fix_page();
+  s_next = page_step(step > 0 ? step : 1);
+  s_prev = page_step(step < 0 ? step : -1);
   render(s_page, s_page_a, true, 0, 0);
-  render(page_step(1), s_page_b, true, 0, 0);
-  render(page_step(-1), s_page_c, true, 0, 0);
+  render(s_next, s_page_b, true, 0, 0);
+  render(s_prev, s_page_c, true, 0, 0);
 }
 
 // One frame of the strip at offset `off` px (+ = moved right, previous page coming in).
@@ -651,131 +572,16 @@ static void strip_settle(int from, int to) {
     vTaskDelay(1);  // let the idle task and lower-priority work run between frames
   }
   if (to != 0) {
-    s_page = page_step(to < 0 ? 1 : -1);
+    s_page = to < 0 ? s_next : s_prev;
   }
   ESP_LOGI(TAG, "settle %d -> %d: %d frames in %d ms, page %d", from, to, frames,
            (int)((esp_timer_get_time() - t0) / 1000), s_page);
   refresh();
 }
 
-static void go(int step) {  // tap at an end: a whole page
-  strip_prepare();
+static void go(int step) {  // tap at an end: a whole page (`step` pages on)
+  strip_prepare(step);
   strip_settle(0, -step * PAGE_PX);
-}
-
-static void handle_touch(const touch_event_t *e);
-
-// Tiles: every tile moves one slot along the ring (dir +1: the next reading into the big tile).
-// A tap plays the turn; a swipe drags it with the finger (TILES_TRAVEL touch units = a whole
-// turn) and on release finishes it (past TILES_COMMIT, or a flick) or springs back. Frames are
-// drawn in a buffer in internal RAM while it runs (faster than PSRAM for the per-pixel work).
-#define TILES_MS 420  // each tile eases its own part of the turn (tiles.c)
-#define TILES_TRAVEL 150
-#define TILES_COMMIT 0.35f
-
-static uint8_t *s_anim;
-static int s_anim_frames;
-
-static void tiles_anim_begin(void) {
-  s_anim = heap_caps_malloc(GFX_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);  // NULL: s_frame
-  s_anim_frames = 0;
-}
-
-static void tiles_anim_end(void) {
-  free(s_anim);
-  s_anim = NULL;
-}
-
-static void tiles_frame(const sensors_t *d, int dir, float u) {
-  uint8_t *fb = s_anim ? s_anim : s_frame;
-  gfx_bind(fb);
-  gfx_clear();
-  if (s_full < 1.0f) draw_header(PAGE_TILES, d);
-  draw_tiles(d, dir, u);
-  show(fb);
-  s_anim_frames++;
-}
-
-static float ease_out(float v) {
-  return 1 - (1 - v) * (1 - v) * (1 - v);
-}
-
-// Plays the turn from u0 to u1 over ms: steady from rest (each tile eases its own move), easing
-// out when the finger let go.
-static void tiles_play(const sensors_t *d, int dir, float u0, float u1, int ms, bool from_rest) {
-  const int64_t t0 = esp_timer_get_time();
-  for (;;) {
-    float v = (float)(esp_timer_get_time() - t0) / (ms * 1000.0f);
-    if (v > 1.0f) v = 1.0f;
-    tiles_frame(d, dir, u0 + (u1 - u0) * (from_rest ? v : ease_out(v)));
-    if (v >= 1.0f) break;
-    vTaskDelay(1);
-  }
-}
-
-static void tiles_done(int dir, int64_t t0) {
-  if (dir) s_tile_sel = ((s_tile_sel + dir) % METRIC_COUNT + METRIC_COUNT) % METRIC_COUNT;
-  ESP_LOGI(TAG, "tiles %+d: %d frames in %d ms, big tile %d", dir, s_anim_frames,
-           (int)((esp_timer_get_time() - t0) / 1000), s_tile_sel);
-  tiles_anim_end();
-  refresh();
-}
-
-static void tiles_rotate(int dir) {
-  sensors_t d;
-  sensors_get(&d);
-  const int64_t t0 = esp_timer_get_time();
-  tiles_anim_begin();
-  tiles_play(&d, dir, 0.0f, 1.0f, TILES_MS, true);
-  tiles_done(dir, t0);
-}
-
-// The finger is moving on the tiles: they follow it, then finish the turn or spring back.
-static void tiles_follow(void) {
-  sensors_t d;
-  sensors_get(&d);
-  const int64_t t0 = esp_timer_get_time();
-  tiles_anim_begin();
-  int dir = 0;
-  float u = 0.0f;
-  bool drawn = false;
-  for (;;) {
-    touch_event_t e;
-    if (xQueueReceive(s_touch_q, &e, 0)) {
-      if (e.kind == TOUCH_RELEASE) {
-        if (e.travel) {
-          dir = e.travel > 0 ? 1 : -1;  // finger toward the left end = next
-          u = fminf(1.0f, abs(e.travel) / (float)TILES_TRAVEL);
-        }
-        bool flick = abs(e.speed) >= FLICK_SPEED && abs(e.travel) >= FLICK_TRAVEL / 2 && (e.speed > 0) == (e.travel > 0);
-        if (dir && (u >= TILES_COMMIT || flick)) {
-          tiles_play(&d, dir, u, 1.0f, 80 + (int)((1.0f - u) * TILES_MS), false);
-          tiles_done(dir, t0);
-        } else {
-          if (dir && u > 0.0f) tiles_play(&d, dir, u, 0.0f, 80 + (int)(u * TILES_MS), false);
-          tiles_done(0, t0);
-        }
-        return;
-      }
-      if (dir && u > 0.0f) tiles_play(&d, dir, u, 0.0f, 120, false);  // a hold took over
-      tiles_done(0, t0);
-      handle_touch(&e);
-      return;
-    }
-    int travel;
-    if (touch_travel(&travel)) {
-      int nd = travel > 0 ? 1 : travel < 0 ? -1 : 0;
-      float nu = fminf(1.0f, abs(travel) / (float)TILES_TRAVEL);
-      if (nd != dir || fabsf(nu - u) >= 0.004f || !drawn) {
-        dir = nd;
-        u = nu;
-        tiles_frame(&d, dir, u);
-        drawn = true;
-        continue;  // drawing took a while: read the finger again at once
-      }
-    }
-    vTaskDelay(pdMS_TO_TICKS(5));
-  }
 }
 
 static int drag_offset(int travel) {
@@ -787,7 +593,7 @@ static void handle_touch(const touch_event_t *e);
 
 // The finger is moving: the strip follows it until it is lifted, then settles.
 static void drag(void) {
-  strip_prepare();
+  strip_prepare(0);
   int off = 0, shown = 1;
   for (;;) {
     touch_event_t e;
@@ -892,26 +698,128 @@ static void full_to(float target) {
            (int)((esp_timer_get_time() - t0) / 1000));
 }
 
+static void setup_mode(void) {
+  ESP_LOGI(TAG, "setup mode");
+  net_setup_mode(true);
+  s_overlay = OVL_SETUP;
+  s_overlay_until = now_ms() + 10 * 60 * 1000;
+  refresh();
+}
+
+// Opens the menu, sliding it in over the page from the right.
+static void menu_show(void) {
+  memcpy(s_page_b, s_fb, GFX_BYTES);
+  menu_open();
+  s_overlay = OVL_MENU;
+  s_overlay_until = now_ms() + MENU_MS;
+  render(s_page, s_page_c, true, 0, 0);
+  menu_slide(s_page_b, s_page_c, 1);
+  refresh();
+  ESP_LOGI(TAG, "menu");
+}
+
+// Closes it, the page sliding back in from the left (with its status bar).
+static void menu_hide(bool slide) {
+  s_overlay = OVL_NONE;
+  s_full = 0.0f;
+  fix_page();
+  if (slide) {
+    memcpy(s_page_b, s_fb, GFX_BYTES);
+    render(s_page, s_page_c, true, 0, 0);
+    menu_slide(s_page_b, s_page_c, -1);
+  }
+  refresh();
+  ESP_LOGI(TAG, "menu closed");
+}
+
+static void restart_now(void) {
+  gfx_bind(s_page_a);
+  gfx_clear();
+  gfx_text(&font_medium, GFX_W / 2, 52, "Restarting", 15, GFX_CENTER);
+  show(s_page_a);
+  sensors_save_state();
+  vTaskDelay(pdMS_TO_TICKS(400));
+  esp_restart();
+}
+
+static void menu_result(menu_result_t r) {
+  s_overlay_until = now_ms() + MENU_MS;
+  if (r == MENU_CLOSED) {
+    menu_hide(true);
+  } else if (r == MENU_WIFI_SETUP) {
+    menu_hide(false);
+    setup_mode();
+  } else if (r == MENU_RESTART) {
+    restart_now();
+  } else {
+    refresh();
+  }
+}
+
+// A swipe in the menu moves the selection a row per MENU_DRAG_STEP of travel as the finger goes.
+#define MENU_DRAG_STEP 30
+static void menu_drag(void) {
+  int done = 0;
+  for (;;) {
+    touch_event_t e;
+    if (xQueueReceive(s_touch_q, &e, 0)) {
+      if (e.kind != TOUCH_RELEASE) handle_touch(&e);
+      return;
+    }
+    int travel;
+    if (touch_travel(&travel)) {
+      int want = travel / MENU_DRAG_STEP;  // finger toward the left end = down
+      for (; done < want; done++) menu_key(MENU_NEXT);
+      for (; done > want; done--) menu_key(MENU_PREV);
+      s_overlay_until = now_ms() + MENU_MS;
+    }
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+}
+
+static void menu_touch(const touch_event_t *e) {
+  switch (e->kind) {
+    case TOUCH_TAP:
+      menu_result(menu_key(e->zone == 2 ? MENU_NEXT : e->zone == 0 ? MENU_PREV : MENU_OK));
+      break;
+    case TOUCH_LONG:
+      if (e->zone == 1) menu_result(menu_key(MENU_BACK));
+      break;
+    case TOUCH_DRAG:
+      menu_drag();
+      break;
+    default:
+      break;
+  }
+}
+
 static void handle_touch(const touch_event_t *e) {
   if (e->kind == TOUCH_HOLD) {
     if (e->zone != 1) {  // either end, as stock's network reset
-      ESP_LOGI(TAG, "setup mode");
-      net_setup_mode(true);
-      s_overlay = OVL_SETUP;
-      s_overlay_until = now_ms() + 10 * 60 * 1000;
-      refresh();
+      if (s_overlay == OVL_MENU) menu_hide(false);
+      setup_mode();
     }
     return;
   }
   if (wake()) {
     return;
   }
-  if (s_overlay != OVL_NONE && e->kind != TOUCH_LONG) {
-    if (s_overlay == OVL_SETUP) {
-      net_setup_mode(false);
-    }
+  if (s_overlay == OVL_MENU) {
+    menu_touch(e);
+    return;
+  }
+  if (s_overlay == OVL_SETUP) {
+    net_setup_mode(false);
     s_overlay = OVL_NONE;
     refresh();
+    return;
+  }
+  if (e->kind == TOUCH_LONG && e->zone == 1) {
+    menu_show();  // a long press in the middle opens the menu on any page
+    return;
+  }
+  if (e->kind == TOUCH_TAP && e->zone == 1 && s_page == PAGE_SETTINGS) {
+    menu_show();
     return;
   }
   if (s_full > 0.0f) {
@@ -919,26 +827,13 @@ static void handle_touch(const touch_event_t *e) {
   }
   switch (e->kind) {
     case TOUCH_DRAG:
-      if (s_page == PAGE_TILES) {
-        tiles_follow();  // the tiles follow the finger
-      } else {
-        drag();  // the strip follows the finger (stock's carousel)
-      }
+      drag();  // the strip follows the finger (stock's carousel)
       break;
     case TOUCH_TAP:
-      if (s_page == PAGE_TILES && e->zone != 1) {
-        tiles_rotate(e->zone == 2 ? 1 : -1);  // the ends turn the tiles (left end = next)
-      } else if (e->zone == 2) {
+      if (e->zone == 2) {
         go(1);  // left end: next page (stock)
       } else if (e->zone == 0) {
         go(-1);  // right end: previous page (stock)
-      }
-      break;
-    case TOUCH_LONG:
-      if (e->zone == 1) {
-        s_overlay = s_overlay == OVL_INFO ? OVL_NONE : OVL_INFO;
-        s_overlay_until = now_ms() + OVERLAY_MS;
-        refresh();
       }
       break;
     default:
@@ -1048,6 +943,7 @@ void ui_run(QueueHandle_t touch_q) {
     vTaskDelay(pdMS_TO_TICKS(SPLASH_MIN_MS - (now_ms() - s_splash_ms)));
   }
   s_touch_q = touch_q;
+  menu_init(s_page_b, s_page_c, s_frame, show);
   s_contrast = settings()->contrast;
   oled_set_contrast(s_contrast);
   s_last_input = now_ms();
@@ -1092,7 +988,7 @@ void ui_run(QueueHandle_t touch_q) {
       set_display(false);
       s_night_off = true;
     }
-    // the status bar slides away after sb_hide_s without a touch (a touch brings it back)
+    // the status bar slides away after SB_HIDE_MS without a touch (a touch brings it back)
     if (s_display_on && !s_saver && s_overlay == OVL_NONE) {
       float want = header_shown() ? 0.0f : 1.0f;
       if (want != s_full) full_to(want);
@@ -1102,18 +998,16 @@ void ui_run(QueueHandle_t touch_q) {
     if (c->rotate_on && s_display_on && !s_saver && s_overlay == OVL_NONE && now - s_last_input >= ROTATE_PAUSE_MS &&
         now - last_rotate >= (int64_t)(c->rotate_s < 3 ? 3 : c->rotate_s) * 1000) {
       last_rotate = now;
-      if (s_page == PAGE_TILES) {
-        tiles_rotate(1);
-      } else {
-        go(1);
-      }
+      go(page_step(1) == PAGE_SETTINGS ? 2 : 1);  // the Settings page is skipped
     }
     if (s_overlay != OVL_NONE && now > s_overlay_until) {
       if (s_overlay == OVL_SETUP) {
         net_setup_mode(false);
+        s_overlay = OVL_NONE;
+        refresh();
+      } else {
+        menu_hide(true);
       }
-      s_overlay = OVL_NONE;
-      refresh();
     }
     // idle timers
     int64_t idle = now - s_last_input;
@@ -1129,15 +1023,15 @@ void ui_run(QueueHandle_t touch_q) {
     if (s_display_on && !board_usb_present() && c->display_off_s && idle > c->display_off_s * 1000LL) {
       set_display(false);
     } else if (s_display_on && !s_saver && s_overlay == OVL_NONE &&
-               c->theme == 0 && ((c->saver_on && c->screensaver_s && idle > c->screensaver_s * 1000LL) || s_saver_req)) {
+               ((c->saver_on && c->screensaver_s && idle > c->screensaver_s * 1000LL) || s_saver_req)) {
       saver_start();
       last_saver = now;
       refresh();
     } else if (s_saver && c->saver_style != saver_style()) {
       saver_start();  // style changed on the web page while it runs: show the new one
       refresh();
-    } else if (s_saver && (c->theme != 0 || (!c->saver_on && !s_saver_req))) {
-      wake();  // switched off (or the Tiles theme chosen) while it runs
+    } else if (s_saver && !c->saver_on && !s_saver_req) {
+      wake();  // switched off while it runs
     }
     s_saver_req = false;
     if (s_identify > 0 && now - last_blink >= 300) {

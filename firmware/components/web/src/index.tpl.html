@@ -234,19 +234,12 @@ nav.tabbar svg{width:28px;height:28px}
   <div class="cell col"><div class="t">Light brightness</div>
     <div class="slide">@@SUNS@@<input type="range" min="1" max="100" data-k="led_level" data-scale="100">@@SUNL@@<span class="pct"></span></div></div>
   <div class="cell"><div class="t">Temperature in °F</div><input type="checkbox" class="sw" data-k="temp_f"></div>
-  <div class="cell"><div class="t">Hide the status bar<small>after a while without a touch, so the readings fill the screen; a touch brings it back</small></div><input type="checkbox" class="sw" data-k="sb_hide"></div>
-  <div class="cell"><div class="t">After</div><input type="number" min="3" max="3600" data-k="sb_hide_s" inputmode="numeric"><span class="unit">s</span></div>
   <div class="cell"><div class="t">Turn pages by themselves<small>pauses for a minute after a touch</small></div><input type="checkbox" class="sw" data-k="rotate_on"></div>
   <div class="cell"><div class="t">Every</div><input type="number" min="3" max="3600" data-k="rotate_s" inputmode="numeric"><span class="unit">s</span></div>
   <div class="cell"><div class="t">Clock page<small>one more page with the time and date</small></div><input type="checkbox" class="sw" data-k="clock_page"></div>
   <div class="cell"><div class="t">24-hour clock</div><input type="checkbox" class="sw" data-k="clock_24h"></div>
-</div><div class="foot">With pages turning, switch the screensaver off to keep them turning after it would start.</div></div>
-
-<div class="group"><h3>Theme</h3><div class="list"><div class="picks" data-pick="theme">
-    <label class="pick"><input type="radio" name="theme" value="0"><canvas width="160" height="128" data-prev="5"></canvas><span>Carousel<br>a page per reading</span></label>
-    <label class="pick"><input type="radio" name="theme" value="1"><canvas width="160" height="128" data-prev="6"></canvas><span>Tiles<br>all five on one screen</span></label>
-  </div></div>
-<div class="foot">Carousel: swipe or tap an end for the next page; choose its number font and screensaver below; the weather and clock pages are part of it. Tiles: one screen; swipe or tap an end to turn the tiles.</div></div>
+  <div class="cell"><div class="t">Big tile<small>the reading on top of the tiles page</small></div><select data-k="tile_big" data-num><option value="3">Temperature</option><option value="4">Humidity</option><option value="2">CO₂</option><option value="0">PM2.5</option><option value="1">PM10</option></select></div>
+</div><div class="foot">On the device: the pages are the tiles, a page per reading, weather and clock if on, then Settings. Tap an end or swipe for the next page; on Settings tap the middle (or hold the middle anywhere) for the settings menu. The status bar hides after 30 s without a touch. With pages turning, switch the screensaver off to keep them turning after it would start.</div></div>
 
 <div class="group" id="grpFont"><h3>Number Font</h3><div class="list"><div class="picks" data-pick="digit_font">@@FONTS@@</div></div>
 <div class="foot">How the readings are drawn on the screen. Applies at once.</div></div>
@@ -648,14 +641,11 @@ function setControl(el, v){
   else el.value = v ?? "";
   if (el.type === "range") sliderShow(el);
 }
-// The number font and the screensavers belong to the Carousel theme.
-function themeShow(v = cfg.theme){ $("grpFont").hidden = $("grpSaver").hidden = v === 1; }
 async function loadConfig(){
   try { cfg = await api("/api/config"); } catch(e){ toast(e.message); return; }
   for (const el of document.querySelectorAll("[data-k]")) setControl(el, cfg[el.dataset.k]);
   for (const g of document.querySelectorAll("[data-pick]"))
     for (const r of g.querySelectorAll("input")) r.checked = Number(r.value) === (cfg[g.dataset.pick] || 0);
-  themeShow();
   $("adminPass").placeholder = cfg.has_admin_pass ? "set" : "none";
   $("mqPass").placeholder = cfg.has_mqtt_pass ? "stored" : "none";
   try {
@@ -666,7 +656,6 @@ async function loadConfig(){
   if (!cfg.tz) setTz(true);  // first visit: take this browser's time zone
 }
 async function apply(key, value, el){
-  if (key === "theme") themeShow(value);  // at once; put back below if it fails
   if (el && el.hasAttribute("data-restart") && !confirm("This restarts the device. Continue?")) { setControl(el, cfg[key]); return; }
   try {
     const r = await api("/api/config", {method:"POST", body: JSON.stringify({[key]: value})});
@@ -674,7 +663,7 @@ async function apply(key, value, el){
     if (r.message !== "saved") toast(r.message);
     if (key === "temp_f" || key === "pm_std") { LEVELS = null; refresh(); }
 
-  } catch(e){ toast(e.message); if (el) setControl(el, cfg[key]); if (key === "theme") themeShow(); }
+  } catch(e){ toast(e.message); if (el) setControl(el, cfg[key]); }
 }
 for (const el of document.querySelectorAll("[data-k]")) {
   const k = el.dataset.k;
@@ -697,8 +686,8 @@ for (const el of document.querySelectorAll("[data-k]")) {
 for (const g of document.querySelectorAll("[data-pick]"))
   for (const r of g.querySelectorAll("input")) r.onchange = () => apply(g.dataset.pick, Number(r.value));
 
-// Previews: /saver.bin (tools/gen_saver_previews.py) holds per entry (the screensavers, then
-// the two themes; canvas data-prev = entry) u16 frames,
+// Previews: /saver.bin (tools/gen_saver_previews.py) holds per entry (the screensavers; canvas
+// data-prev = entry) u16 frames,
 // u16 ms per frame, u32 n, n bytes of zlib: 1-bit frames, each XORed with the one before.
 async function saverPreviews(){
   if (!window.DecompressionStream) return;
