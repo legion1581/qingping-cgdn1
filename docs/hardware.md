@@ -275,7 +275,9 @@ the body's horizontal offset per frame):
   (< 60) the previous page, both wrapping; the middle does nothing. On **release**, also after
   a long hold (short of the 7.2 s reset). The strip then moves a whole page (−55 → +43 → +13 → 0
   as frames of it).
-Our firmware does the same since 0.2.8 (`touch.c` drag/release/speed, `ui.c` strip).
+Our firmware does the same since 0.2.8 (`touch.c` drag/release/speed, `ui.c` strip), except that
+since 0.3.9 a tap on the right end is the next page (the one on the right) and the left end the
+previous one.
 
 ## Stock over-the-air update (how the first install gets in without opening the case)
 

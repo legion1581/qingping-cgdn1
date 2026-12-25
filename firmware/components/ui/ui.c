@@ -861,10 +861,10 @@ static void handle_touch(const touch_event_t *e) {
       drag();  // the strip follows the finger (stock's carousel)
       break;
     case TOUCH_TAP:
-      if (e->zone == 2) {
-        go(1);  // left end: next page (stock)
-      } else if (e->zone == 0) {
-        go(-1);  // right end: previous page (stock)
+      if (e->zone == 0) {
+        go(1);  // right end: the page on the right (next; stock had it on the left end)
+      } else if (e->zone == 2) {
+        go(-1);  // left end: the page on the left (previous)
       } else if (s_page == PAGE_TILES) {
         tiles_rotate(1);  // middle: the next reading into the big tile
       }
