@@ -730,3 +730,4 @@ boot logo, all screensaver previews).
   in staggered windows. Stacking: leaving tile bottom, incoming top. No grid lines while moving; the unit is
   left out while a tile changes size; the value slides under the name when there is no room beside it.
 - tiles_draw takes linear progress (each tile eases its own window); a tap turn is 420 ms.
+- Installed on the unit 2026-12-24 via the updater (miio_fw2; 0.2.38 kept in miio_fw1).
