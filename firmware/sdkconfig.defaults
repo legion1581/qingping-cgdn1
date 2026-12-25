@@ -108,3 +108,6 @@ CONFIG_FREERTOS_USE_TICKLESS_IDLE=y
 # live in PSRAM; 6 static Wi-Fi RX buffers instead of 10 (= the RX block-ack window).
 CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
 CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=6
+
+# The update rainbow: its timer interrupt runs from IRAM while flash writes stall the cache
+CONFIG_GPTIMER_ISR_CACHE_SAFE=y

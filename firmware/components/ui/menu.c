@@ -435,7 +435,7 @@ static void draw_row(int id, int y, bool sel, int right) {
     chevron(7, y + 5, true, fg);
     lx = 12;
   }
-  const char *label = id == I_CONFIRM ? "" : id == BACK && s_depth == 0 ? "Close" : r->label;
+  const char *label = id == I_CONFIRM ? "" : r->label;  // "Back" at the top too (it closes the menu)
   int lw = gfx_text(&font_small, lx, ty, label, fg, GFX_LEFT) - lx;
   int room = right - lx - lw - 8;  // for the value
   switch (r->type) {

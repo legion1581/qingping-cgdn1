@@ -874,3 +874,13 @@ boot logo, all screensaver previews).
 - components/qrcode: Project Nayuki's QR Code generator (MIT), unchanged.
 - Release image 1,712,816 B (+36 KB: WPS, QR, screens); ~253 KB free in the slot.
 - 0.3.5 published and installed on the unit 2026-12-25 via the updater (miio_fw1; 0.3.4 kept in miio_fw2); gz 1,150,884 bytes; boot guard healthy, HomeKit chip pairing, BT proxy client back, 134 KB internal free (low 116 KB). Slider keyboard, WPS and the phone QR's first screen still to be tried on the unit.
+
+### 0.3.6 (2026-12-25): rainbow on a hardware timer, "Back" in the main menu
+- The update rainbow is stepped by a GPTimer interrupt (CONFIG_GPTIMER_ISR_CACHE_SAFE) every 5 ms
+  that writes the LEDC low-speed channel registers itself (board.c rb_tick/rb_set: IRAM code,
+  DRAM gamma table and state, no switch - its jump table would sit in flash). It runs on while
+  flash writes stall the UI task; one lap in 2.56 s. board_led() stops it. The LEDC fade service
+  (0.3.4) is gone.
+- Emulator, during an upload: 151 LED changes in 30 s, largest jump 18 %, longest gap 172 ms
+  (0.3.5's fades: stalls of seconds on the unit).
+- Main menu: its last row says "Back" like the submenus (it closes the menu).

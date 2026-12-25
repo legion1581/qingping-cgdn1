@@ -3,7 +3,10 @@
 #include <math.h>
 #include <string.h>
 #include "driver/gpio.h"
+#include "driver/gptimer.h"
 #include "driver/ledc.h"
+#include "esp_attr.h"
+#include "soc/ledc_struct.h"
 #include "esp_pm.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
@@ -177,8 +180,6 @@ void board_pm_power(bool on) {
   gpio_set_level(PIN_RAIL_B, on ? 0 : 1);  // fan runs with RAIL_B low
 }
 
-static bool s_fades;  // the fade service is installed (first board_led_fade)
-
 static void led_lock(bool lit) {
   if (s_led_lock && lit != s_led_locked) {
     s_led_locked = lit;
@@ -186,35 +187,86 @@ static void led_lock(bool lit) {
   }
 }
 
+// ----------------------------------------------------------------------------- rainbow
+// While an update installs the light goes round the colour wheel, stepped by a hardware timer
+// whose interrupt runs from IRAM and writes the LED controller's registers itself: it keeps going
+// while flash writes stall the CPU's cached code (the UI task, esp_timer, the LEDC driver).
+#define RB_TICK_US 5000  // 200 steps a second
+#define RB_STEP 3        // of 1536 per lap: a lap in 2.56 s
+static gptimer_handle_t s_rb_timer;
+static volatile bool s_rb_on;
+static DRAM_ATTR uint16_t s_gamma[256];  // linear 0..255 -> duty 0..1023 (gamma 2.5)
+static DRAM_ATTR volatile uint32_t s_rb_hue, s_rb_level;
+
+static IRAM_ATTR void rb_set(int ch, uint32_t duty) {
+  volatile ledc_dev_t *hw = &LEDC;
+  if (hw->channel_group[LEDC_LOW_SPEED_MODE].channel[ch].conf1.duty_start) return;  // the last change still pending
+  hw->channel_group[LEDC_LOW_SPEED_MODE].channel[ch].duty.duty = duty << 4;
+  hw->channel_group[LEDC_LOW_SPEED_MODE].channel[ch].conf1.duty_inc = 1;
+  hw->channel_group[LEDC_LOW_SPEED_MODE].channel[ch].conf1.duty_num = 1;
+  hw->channel_group[LEDC_LOW_SPEED_MODE].channel[ch].conf1.duty_cycle = 1;
+  hw->channel_group[LEDC_LOW_SPEED_MODE].channel[ch].conf1.duty_scale = 0;
+  hw->channel_group[LEDC_LOW_SPEED_MODE].channel[ch].conf0.sig_out_en = 1;
+  hw->channel_group[LEDC_LOW_SPEED_MODE].channel[ch].conf1.duty_start = 1;
+  hw->channel_group[LEDC_LOW_SPEED_MODE].channel[ch].conf0.low_speed_update = 1;
+}
+
+static IRAM_ATTR bool rb_tick(gptimer_handle_t t, const gptimer_alarm_event_data_t *e, void *arg) {
+  uint32_t h = (s_rb_hue + RB_STEP) % 1536, f = h & 255, k = s_rb_level, c[3];
+  s_rb_hue = h;
+  // one sextant per colour pair; ifs, not a switch: its jump table would sit in flash
+  uint32_t s = h >> 8;
+  if (s == 0) c[0] = 255, c[1] = f, c[2] = 0;
+  else if (s == 1) c[0] = 255 - f, c[1] = 255, c[2] = 0;
+  else if (s == 2) c[0] = 0, c[1] = 255, c[2] = f;
+  else if (s == 3) c[0] = 0, c[1] = 255 - f, c[2] = 255;
+  else if (s == 4) c[0] = f, c[1] = 0, c[2] = 255;
+  else c[0] = 255, c[1] = 0, c[2] = 255 - f;
+  for (int i = 0; i < 3; i++) rb_set(i, s_gamma[c[i] * k / 255]);
+  return false;
+}
+
+static void rb_stop(void) {
+  if (s_rb_on) {
+    gptimer_stop(s_rb_timer);
+    s_rb_on = false;
+  }
+}
+
+void board_led_rainbow(uint8_t level) {
+  if (!level) {
+    board_led(0, 0, 0);
+    return;
+  }
+  s_rb_level = level;
+  if (s_rb_on) return;
+  if (!s_rb_timer) {
+    for (int i = 0; i < 256; i++) {
+      float x = i / 255.0f;
+      s_gamma[i] = (uint16_t)(1023.0f * x * x * sqrtf(x) + 0.5f);
+    }
+    gptimer_config_t tc = {.clk_src = GPTIMER_CLK_SRC_DEFAULT, .direction = GPTIMER_COUNT_UP, .resolution_hz = 1000000};
+    gptimer_alarm_config_t ac = {.alarm_count = RB_TICK_US, .flags.auto_reload_on_alarm = true};
+    gptimer_event_callbacks_t cb = {.on_alarm = rb_tick};
+    if (gptimer_new_timer(&tc, &s_rb_timer) != ESP_OK || gptimer_set_alarm_action(s_rb_timer, &ac) != ESP_OK ||
+        gptimer_register_event_callbacks(s_rb_timer, &cb, NULL) != ESP_OK || gptimer_enable(s_rb_timer) != ESP_OK) {
+      ESP_LOGW(TAG, "rainbow timer unavailable");
+      s_rb_timer = NULL;
+      return;
+    }
+  }
+  led_lock(true);
+  s_rb_on = gptimer_start(s_rb_timer) == ESP_OK;
+}
+
 void board_led(uint8_t r, uint8_t g, uint8_t b) {
+  rb_stop();
   const uint8_t v[3] = {r, g, b};
   led_lock(r || g || b);
   for (int i = 0; i < 3; i++) {
     uint32_t duty = (uint32_t)v[i] * 1023 / 255;
-    if (s_fades) {
-      // with fades in use: the thread-safe call, which waits for a running fade to end
-      ledc_set_duty_and_update(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i, duty, 0);
-    } else {
-      ledc_set_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i, duty);
-      ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i);
-    }
-  }
-}
-
-void board_led_fade(uint8_t r, uint8_t g, uint8_t b, int ms) {
-  if (!s_fades) {
-    if (ledc_fade_func_install(0) != ESP_OK) {
-      board_led(r, g, b);
-      return;
-    }
-    s_fades = true;
-  }
-  const uint8_t v[3] = {r, g, b};
-  led_lock(r || g || b);
-  for (int i = 0; i < 3; i++) {
-    float x = v[i] / 255.0f;
-    uint32_t duty = (uint32_t)(1023.0f * x * x * sqrtf(x) + 0.5f);  // gamma 2.5: even steps to the eye
-    ledc_set_fade_time_and_start(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i, duty, ms, LEDC_FADE_NO_WAIT);
+    ledc_set_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i, duty);
+    ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i);
   }
 }
 
