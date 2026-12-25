@@ -1,7 +1,7 @@
 // Tiles screen: the five readings on one screen, like the Air Monitor 2's air page. One big
 // tile (the selected reading) above a 2 x 2 grid of small ones. Rotating moves every tile one
-// slot along a loop (big -> top-left -> bottom-left -> bottom-right -> top-right -> big for
-// "previous", the reverse for "next"); a tile grows or shrinks smoothly between the sizes.
+// slot along a loop, clockwise for "next" (top-left -> big -> top-right -> bottom-right ->
+// bottom-left -> top-left), the reverse for "previous"; a tile grows or shrinks smoothly.
 // Pure C on gfx (host-compilable for previews and tests).
 #pragma once
 

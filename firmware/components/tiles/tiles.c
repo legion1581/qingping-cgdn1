@@ -19,9 +19,10 @@
 #define LEVEL 15
 #define N METRIC_COUNT
 
-// Slot columns in loop order: 0 big, then the small tiles going round (slot 1 top-right,
-// 2 bottom-right, 3 bottom-left, 4 top-left). The rows follow `full` (geom).
-static const int SLOT_X[N] = {0, 80, 80, 0, 0};
+// Slot columns in loop order: 0 big, then the small tiles going round (slot 1 top-left,
+// 2 bottom-left, 3 bottom-right, 4 top-right), so "next" turns them clockwise. The rows follow
+// `full` (geom).
+static const int SLOT_X[N] = {0, 0, 0, 80, 80};
 static const bool SLOT_LOW[N] = {false, false, true, true, false};  // in the bottom row
 
 // Rows for the current `full`: 0 below the status bar, 1 the whole screen.
