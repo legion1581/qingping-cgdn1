@@ -11,7 +11,7 @@ cloud account, a month of history on the device, and a web page for everything.
   air quality, battery.
 - **Home Assistant**: MQTT discovery, and a **Bluetooth proxy** that forwards nearby sensors and
   connects to up to 3 Bluetooth devices.
-- **Screen**: pages you drag or tap through: all five readings as tiles, a page per reading
+- **Screen**: pages you drag or tap through: all five readings as tiles (tap the middle to turn them), a page per reading
   (five number fonts), weather and clock pages, and Settings, a menu worked with the touch strip
   (switches, choices, network, HomeKit, battery, about) and two games, Robo Run and Bounce Ball.
   Join a Wi-Fi network from the screen (a keyboard on the touch strip, a QR code for your phone,

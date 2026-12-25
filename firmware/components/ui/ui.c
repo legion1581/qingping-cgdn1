@@ -804,6 +804,38 @@ static void menu_touch(const touch_event_t *e) {
   }
 }
 
+// A tap in the middle of the tiles page turns them: every tile moves one slot along the ring
+// and the next reading grows into the big tile (kept as the big tile setting). The frames are
+// drawn in a buffer in internal RAM while it runs (faster than PSRAM for the per-pixel work).
+#define TILES_MS 420  // each tile eases its own part of the turn (tiles.c)
+
+static void tiles_rotate(int dir) {
+  sensors_t d;
+  sensors_get(&d);
+  const int64_t t0 = esp_timer_get_time();
+  uint8_t *buf = heap_caps_malloc(GFX_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  uint8_t *fb = buf ? buf : s_frame;
+  int frames = 0;
+  for (;;) {
+    float v = (float)(esp_timer_get_time() - t0) / (TILES_MS * 1000.0f);
+    if (v > 1.0f) v = 1.0f;
+    gfx_bind(fb);
+    gfx_clear();
+    if (s_full < 1.0f) draw_header(PAGE_TILES, &d);
+    draw_tiles(&d, dir, v);
+    show(fb);
+    frames++;
+    if (v >= 1.0f) break;
+    vTaskDelay(1);
+  }
+  free(buf);
+  settings()->tile_big = (uint8_t)((tile_big() + dir + METRIC_COUNT) % METRIC_COUNT);
+  ESP_LOGI(TAG, "tiles %+d: %d frames in %d ms, big tile %d", dir, frames,
+           (int)((esp_timer_get_time() - t0) / 1000), settings()->tile_big);
+  settings_save();
+  refresh();
+}
+
 static void handle_touch(const touch_event_t *e) {
   if (e->kind == TOUCH_HOLD) return;  // Wi-Fi setup is in the menu now
   if (wake()) {
@@ -833,6 +865,8 @@ static void handle_touch(const touch_event_t *e) {
         go(1);  // left end: next page (stock)
       } else if (e->zone == 0) {
         go(-1);  // right end: previous page (stock)
+      } else if (s_page == PAGE_TILES) {
+        tiles_rotate(1);  // middle: the next reading into the big tile
       }
       break;
     default:

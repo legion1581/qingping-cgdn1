@@ -887,3 +887,6 @@ boot logo, all screensaver previews).
 - Cyan status light (LED_CYAN 0/0.75/0.75 × level) from ui_splash until the first valid reading of any metric (s_starting), replacing the orange blink at boot; and during "Goodbye". Emulator: cyan at 2.6 s with the logo, green at 11 s.
 - power_off: after dropping the latch it now stays dark while the button is held (the held button keeps the board powered; the UI loop used to relight the LED), then esp_restart() if still alive 2 s after release (USB plugged in meanwhile). Emulator: button held 6 s, cyan then dark, no relight.
 - 0.3.6 published (bin 1,715,072 B, gz 1,151,771 B) and installed on the unit 2026-12-25 via the updater (gz download, miio_fw2; 0.3.5 kept in miio_fw1): boot guard healthy, HomeKit paired via chip, BT proxy client back, 133 KB internal free.
+
+### 0.3.7 (2026-12-25): middle tap turns the tiles
+- On the tiles page a middle tap plays the ring turn (tiles_draw dir +1 over 420 ms, frames in an internal-RAM buffer) and the next reading becomes the big tile; saved as settings tile_big (same as Settings → Pages → Big tile). Ends still change page; a long middle press still opens the menu. If the status bar is hidden it slides back first. Emulator: CO2 → Temp → RH, ~51 frames per turn.
