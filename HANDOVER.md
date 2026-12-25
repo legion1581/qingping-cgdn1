@@ -709,3 +709,4 @@ boot logo, all screensaver previews).
 - Previews: saver.bin now holds the 5 screensavers then the 2 themes (saver_host styles
   100 Carousel slide, 101 Tiles turning); canvases pick their entry with `data-prev`.
   70.7 KB (was 45 KB).
+- Installed on the unit 2026-12-24 from the release (miio_fw2; 0.2.36 kept in miio_fw1); HA proxy reconnected, 136 KB internal free.
