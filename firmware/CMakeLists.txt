@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-set(PROJECT_VER "0.2.39")
+set(PROJECT_VER "0.2.40")
 # The trial build (tools/dev.sh fw with PROBE=...) is labelled as such in its app description.
 if(DEFINED ENV{CGDN1_VER_SUFFIX})
   string(APPEND PROJECT_VER "$ENV{CGDN1_VER_SUFFIX}")

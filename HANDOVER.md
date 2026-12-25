@@ -731,3 +731,10 @@ boot logo, all screensaver previews).
   left out while a tile changes size; the value slides under the name when there is no room beside it.
 - tiles_draw takes linear progress (each tile eases its own window); a tap turn is 420 ms.
 - Installed on the unit 2026-12-24 via the updater (miio_fw2; 0.2.38 kept in miio_fw1).
+
+### 0.2.40 (2026-12-24): full screen without the status bar
+- "Hide the status bar" now gives the readings the whole screen: ui.c s_full (0 bar, 1 full) animates over
+  320 ms (full_to, ease in-out). The bar slides up off the screen (draw_header shifts its rows); a Carousel page
+  moves up FULL_LIFT 15 rows to the middle (and the strip then moves whole frames); the tiles stretch over 128 rows
+  (tiles_data_t.full: big 48 rows, small 39) with values up to scale 6 / 4, fitted to the tile width (fit_k).
+- A touch first slides the bar back, then does its job. Tiles with the bar are unchanged pixel for pixel.

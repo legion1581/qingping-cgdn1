@@ -13,6 +13,7 @@
 typedef struct {
   const char *text[METRIC_COUNT];  // readings as the pages show them ("-" = none yet)
   bool temp_f;
+  float full;  // 0: below the status bar (from TILES_TOP), 1: the whole screen; between: sliding
 } tiles_data_t;
 
 // Draws the tiles with metric `sel` in the big tile. While rotating, `dir` is +1 (next: the

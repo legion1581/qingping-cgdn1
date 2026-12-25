@@ -149,6 +149,12 @@ static bool s_saver;
 static overlay_t s_overlay;
 static int64_t s_overlay_until;
 static int64_t s_last_input;
+// Full screen: 0 with the status bar, 1 with it hidden (sb_hide); between while it slides away
+// or back. The bar slides up off the screen, a Carousel page moves up by FULL_LIFT to the middle
+// of the whole screen and the tiles stretch over it.
+static float s_full;
+#define FULL_LIFT 15   // the Carousel body (digits rows 39..93, label to ~118) centred on 128 rows
+#define FULL_MS 320    // a whole slide
 static uint8_t s_contrast;
 static volatile int s_identify;  // LED blinks left for HomeKit identify
 static volatile uint32_t s_loops;  // ui_run iterations (every 20 ms or less)
@@ -469,11 +475,17 @@ static void draw_header(int p, const sensors_t *d) {
   stockui_header_t h = {.wifi = wifi_icon(), .bt = bt_icon(), .usb = d->usb, .battery = d->battery_mv ? d->battery_pct : 100,
                         .page = page_index(p), .pages = n > 1 ? n : 0};  // one page: no dots
   stockui_header(&h);
+  int s = (int)lroundf(BODY_Y * s_full);  // sliding up and off with the full screen
+  if (s > 0) {
+    uint8_t *fb = gfx_buffer();
+    memmove(fb, fb + s * GFX_STRIDE, (size_t)(BODY_Y - s) * GFX_STRIDE);
+    memset(fb + (BODY_Y - s) * GFX_STRIDE, 0, (size_t)s * GFX_STRIDE);
+  }
 }
 
 static void draw_tiles(const sensors_t *d, int dir, float u) {
   char text[METRIC_COUNT][16];
-  tiles_data_t td = {.temp_f = settings()->temp_f};
+  tiles_data_t td = {.temp_f = settings()->temp_f, .full = s_full};
   for (int m = 0; m < METRIC_COUNT; m++) {
     value_text(m, d, text[m], sizeof text[m]);
     td.text[m] = text[m];
@@ -498,9 +510,10 @@ static void render(int p, uint8_t *fb, bool header, int dx, int dy) {
     draw_setup();
     return;
   }
-  if (header && header_shown()) {
+  if (header && s_full < 1.0f) {
     draw_header(p, &d);
   }
+  dy -= (int)lroundf(FULL_LIFT * s_full);
   if (p == PAGE_TILES) {
     draw_tiles(&d, 0, 0.0f);
     return;
@@ -606,9 +619,10 @@ static void strip_show(int off) {
   if (off < -PAGE_PX) off = -PAGE_PX;
   const uint8_t *nb = off < 0 ? s_page_b : s_page_c;
   const uint8_t *head = off < -PAGE_PX / 2 ? s_page_b : off > PAGE_PX / 2 ? s_page_c : s_page_a;
-  memcpy(frame, head, BODY_Y * GFX_STRIDE);
+  int by = s_full >= 1.0f ? 0 : BODY_Y;  // full screen: the whole page moves
+  memcpy(frame, head, by * GFX_STRIDE);
   int ob = off / 2;  // bytes
-  for (int y = BODY_Y; y < GFX_H; y++) {
+  for (int y = by; y < GFX_H; y++) {
     uint8_t *d = frame + y * GFX_STRIDE;
     const uint8_t *cur = s_page_a + y * GFX_STRIDE, *n = nb + y * GFX_STRIDE;
     if (ob <= 0) {  // current page to the left, next one after it
@@ -676,7 +690,7 @@ static void tiles_frame(const sensors_t *d, int dir, float u) {
   uint8_t *fb = s_anim ? s_anim : s_frame;
   gfx_bind(fb);
   gfx_clear();
-  if (header_shown()) draw_header(PAGE_TILES, d);
+  if (s_full < 1.0f) draw_header(PAGE_TILES, d);
   draw_tiles(d, dir, u);
   show(fb);
   s_anim_frames++;
@@ -854,6 +868,30 @@ static bool wake(void) {
   return false;
 }
 
+// Slides the status bar away (target 1, full screen) or back (0), easing in and out.
+static void full_to(float target) {
+  float from = s_full;
+  if (from == target) return;
+  const float ms = FULL_MS * fabsf(target - from);
+  const int64_t t0 = esp_timer_get_time();
+  int frames = 0;
+  for (;;) {
+    float v = (float)(esp_timer_get_time() - t0) / (ms * 1000.0f);
+    if (v > 1.0f) v = 1.0f;
+    float e = v < 0.5f ? 4 * v * v * v : 1 - (2 - 2 * v) * (2 - 2 * v) * (2 - 2 * v) / 2;
+    s_full = from + (target - from) * e;
+    fix_page();
+    render(s_page, s_page_a, true, 0, 0);
+    show(s_page_a);
+    frames++;
+    if (v >= 1.0f) break;
+    vTaskDelay(1);
+  }
+  s_full = target;
+  ESP_LOGI(TAG, "status bar %s: %d frames in %d ms", target > 0.5f ? "hidden" : "shown", frames,
+           (int)((esp_timer_get_time() - t0) / 1000));
+}
+
 static void handle_touch(const touch_event_t *e) {
   if (e->kind == TOUCH_HOLD) {
     if (e->zone != 1) {  // either end, as stock's network reset
@@ -875,6 +913,9 @@ static void handle_touch(const touch_event_t *e) {
     s_overlay = OVL_NONE;
     refresh();
     return;
+  }
+  if (s_full > 0.0f) {
+    full_to(0.0f);  // the status bar slides back first, then the touch does its job
   }
   switch (e->kind) {
     case TOUCH_DRAG:
@@ -1050,6 +1091,11 @@ void ui_run(QueueHandle_t touch_q) {
     if (s_night && c->night_mode == 1 && s_display_on && now - s_last_input > NIGHT_SHOW_MS) {
       set_display(false);
       s_night_off = true;
+    }
+    // the status bar slides away after sb_hide_s without a touch (a touch brings it back)
+    if (s_display_on && !s_saver && s_overlay == OVL_NONE) {
+      float want = header_shown() ? 0.0f : 1.0f;
+      if (want != s_full) full_to(want);
     }
     // pages turning by themselves, paused for a minute after any input
     static int64_t last_rotate;
