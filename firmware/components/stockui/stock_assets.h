@@ -33,4 +33,4 @@ extern const stock_bitmap_t stock_battery_full;
 #define STOCK_DIGIT_H 55
 #define STOCK_DOTS_X0 68  // first 2x2 dot
 #define STOCK_DOTS_PITCH 6
-#define STOCK_DOTS_Y 13
+#define STOCK_DOTS_Y 10  // centred on the status bar icons (rows 5..15)

@@ -32,18 +32,6 @@ static void blit(const stock_bitmap_t *b, int x, int y) {
   }
 }
 
-// Draws only rows >= from_row of the bitmap (the Wi-Fi "connecting" animation).
-static void blit_rows(const stock_bitmap_t *b, int x, int y, int from_row) {
-  int stride = (b->w + 7) / 8;
-  for (int r = from_row; r < b->h; r++) {
-    for (int c = 0; c < b->w; c++) {
-      if (b->bits[r * stride + c / 8] & (0x80 >> (c & 7))) {
-        gfx_pixel(x + c, y + r, LEVEL);
-      }
-    }
-  }
-}
-
 static const stock_bitmap_t *glyph(char ch) {
   static const stock_bitmap_t *const d[10] = {&stock_digit_0, &stock_digit_1, &stock_digit_2, &stock_digit_3,
                                               &stock_digit_4, &stock_digit_5, &stock_digit_6, &stock_digit_7,
@@ -387,44 +375,54 @@ void stockui_weather(int icon, const char *temp, const char *text, const gfx_fon
   }
 }
 
-static void battery(int pct) {
-  const stock_bitmap_t *b = &stock_battery_full;
-  if (pct >= 95) {
-    blit(b, b->x, b->y);  // stock: a solid block
-    return;
-  }
-  // Body outline (10 x 6) and the 1 px tip, filled in proportion.
-  int x = b->x, y = b->y;
-  gfx_frame(x, y, 10, 6, LEVEL);
-  gfx_fill(x + 10, y + 2, 1, 2, LEVEL);
-  int fill = (pct * 8 + 50) / 100;
-  if (fill > 0) {
-    gfx_fill(x + 1, y + 1, fill, 4, LEVEL);
-  }
-}
+// Status bar icons: one set, all 11 rows tall on rows ICON_Y.., 1 px lines in 45 degree steps
+// (clean on the 1-bit panel). Wi-Fi on the left with the Bluetooth rune after it; the battery
+// on the right with the charging bolt before it.
+#define ICON_Y 5
+#define ICON_H 11
+#define WIFI_X 6
+#define BT_X 25
+#define BAT_W 20  // body 18 + 2 px tip
+#define BAT_X (GFX_W - 6 - BAT_W)
+#define BOLT_X (BAT_X - 10)
 
-// Bluetooth rune, 7 x 13, 1 px lines in 45 degree steps (bit 6 = left column).
-static const uint8_t BT_RUNE[13] = {0x08, 0x0c, 0x0a, 0x49, 0x2a, 0x1c, 0x08,
-                                    0x1c, 0x2a, 0x49, 0x0a, 0x0c, 0x08};
-#define BT_X 30
-#define BT_Y 6
-
-static void bt_rune(void) {
-  for (int r = 0; r < 13; r++) {
-    for (int c = 0; c < 7; c++) {
-      if (BT_RUNE[r] & (0x40 >> c)) gfx_fill(BT_X + c, BT_Y + r, 1, 1, LEVEL);
+static void icon(const char *const rows[ICON_H], int x0, char upto) {
+  // draws the cells marked '#' (or, for Wi-Fi, the parts up to `upto`: d dot, i, m, o arcs)
+  for (int y = 0; y < ICON_H; y++) {
+    for (int x = 0; rows[y][x]; x++) {
+      char c = rows[y][x];
+      if (c == '#' || (c != '.' && c <= upto)) gfx_fill(x0 + x, ICON_Y + y, 1, 1, LEVEL);
     }
   }
 }
 
+static const char *const WIFI_ICON[ICON_H] = {  // levels: d dot < i inner < m middle < o outer
+    "...ooooooooo...", "..o.........o..", ".o...........o.", "o....mmmmm....o",
+    "....m.....m....", "...m.......m...", "..m...iii...m..", ".....i...i.....",
+    "....i.....i....", "......ddd......", "......ddd......"};
+static const char *const BT_ICON[ICON_H] = {
+    "...#..", "...##.", "...#.#", "#..##.", ".#.#..", "..##..",
+    ".#.#..", "#..##.", "...#.#", "...##.", "...#.."};
+static const char *const BOLT_ICON[ICON_H] = {
+    "....##", "...##.", "..##..", ".##...", "##....", "######",
+    "....##", "...##.", "..##..", ".##...", "##...."};
+
+static void battery(int pct) {
+  const int bw = BAT_W - 2;  // body
+  gfx_frame(BAT_X, ICON_Y, bw, ICON_H, LEVEL);
+  gfx_fill(BAT_X + bw, ICON_Y + 3, 2, ICON_H - 6, LEVEL);  // tip
+  if (pct > 100) pct = 100;
+  int fill = pct >= 95 ? bw - 4 : (pct * (bw - 4) + 50) / 100;
+  if (fill > 0) gfx_fill(BAT_X + 2, ICON_Y + 2, fill, ICON_H - 4, LEVEL);
+}
+
 void stockui_header(const stockui_header_t *h) {
-  if (h->bt) {
-    bt_rune();
-  }
   if (h->wifi > 0) {
-    // Rows of the icon from the bottom: dot (12..), inner arc (9..), middle (5..), outer (0..).
-    static const int from[5] = {15, 12, 9, 5, 0};
-    blit_rows(&stock_wifi, stock_wifi.x, stock_wifi.y, from[h->wifi > 4 ? 4 : h->wifi]);
+    static const char upto[5] = {0, 'd', 'i', 'm', 'o'};  // 1: the dot ... 4: all three arcs
+    icon(WIFI_ICON, WIFI_X, upto[h->wifi > 4 ? 4 : h->wifi]);
+  }
+  if (h->bt) {
+    icon(BT_ICON, BT_X, 0);
   }
   for (int i = 0; i < h->pages; i++) {
     // stock's five dots; a sixth (the weather page) keeps the row centred
@@ -436,7 +434,7 @@ void stockui_header(const stockui_header_t *h) {
     }
   }
   if (h->usb) {
-    blit(&stock_bolt, stock_bolt.x, stock_bolt.y);
+    icon(BOLT_ICON, BOLT_X, 0);
   }
   battery(h->battery);
 }

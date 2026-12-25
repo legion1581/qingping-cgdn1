@@ -744,3 +744,9 @@ boot logo, all screensaver previews).
 - `tools/gen_boot_logo.py --robolegion`: ROBO light (1 px strokes, condensed 2.5 x 3.5) and LEGION heavy
   (4 px strokes, scale 3), one height (22 px), 153 px wide, as website/logo_final/robolegion_wordmark.svg sets it.
 - Installed on the unit 2026-12-24 via the updater (miio_fw2; 0.2.40 kept in miio_fw1).
+
+### 0.2.42 (2026-12-24): one icon set in the status bar
+- Wi-Fi (15 x 11, levels dot / 1-3 arcs), Bluetooth rune (6 x 11), charging bolt (6 x 11) and battery
+  (20 x 11, body 18 + tip, fill in proportion) are all 11 rows on rows 5..15 (stockui.c icon()); the page dots moved
+  to row 10 (STOCK_DOTS_Y) to sit on their centre. The old stock_wifi / stock_bolt / stock_battery_full bitmaps are no
+  longer drawn.
