@@ -835,3 +835,4 @@ boot logo, all screensaver previews).
   lights (passive-matrix style row loading); the emulator can't show this. The tiles grid and
   the menu's title rule are now dotted (one pixel in three). Watch for the same effect on
   other wide lit areas (menu selection bar, Bounce Ball brick rows).
+- 0.3.3 published and installed on the unit 2026-12-24 via the updater (miio_fw1; 0.3.2 kept in miio_fw2). First compressed download confirmed in the log: 'gzipped image, 1122963 bytes' -> '1122963 bytes in, 1672128 bytes written', ~44 s.
