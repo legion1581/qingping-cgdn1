@@ -750,3 +750,4 @@ boot logo, all screensaver previews).
   (20 x 11, body 18 + tip, fill in proportion) are all 11 rows on rows 5..15 (stockui.c icon()); the page dots moved
   to row 10 (STOCK_DOTS_Y) to sit on their centre. The old stock_wifi / stock_bolt / stock_battery_full bitmaps are no
   longer drawn.
+- Installed on the unit 2026-12-24 via the updater (miio_fw1; 0.2.41 kept in miio_fw2).
