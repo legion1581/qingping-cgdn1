@@ -894,3 +894,4 @@ boot logo, all screensaver previews).
 
 ### 0.3.8 (2026-12-25): tiles turn clockwise
 - tiles.c SLOT_X mirrored to {0, 0, 0, 80, 80}: slot 1 top-left, 2 bottom-left, 3 bottom-right, 4 top-right. "Next" (the middle tap) now turns clockwise: the top-left reading rises into the big tile, the big one shrinks into the top right, the right column moves down, the bottom row left, the left column up. Reading order unchanged (CO2 → Temp → RH → PM2.5 → PM10). Emulator: 49 frames in 428 ms.
+- 0.3.8 published (bin 1,715,472 B, gz 1,152,026 B) and installed on the unit 2026-12-25 via the updater (gz, miio_fw2; 0.3.7 kept in miio_fw1): boot guard healthy, HomeKit paired via chip, BT proxy client back, 133 KB internal free.
