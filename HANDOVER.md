@@ -872,4 +872,4 @@ boot logo, all screensaver previews).
 - HomeKit → Show QR code (only listed while not paired; menu clamps the selection when the list
   shrinks): QR of hk_status.payload at 4 px + the code in three groups; leaves once paired.
 - components/qrcode: Project Nayuki's QR Code generator (MIT), unchanged.
-- Release image 1,711,936 B (+36 KB: WPS, QR, screens); ~254 KB free in the slot.
+- Release image 1,712,816 B (+36 KB: WPS, QR, screens); ~253 KB free in the slot.
