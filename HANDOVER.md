@@ -846,3 +846,4 @@ boot logo, all screensaver previews).
   `board_led()` switches to `ledc_set_duty_and_update` (waits for a running fade, <= 200 ms).
 - Emulator, during a .gz upload: 116 LED changes in 6 s in small steps (1,2,3,4,7,10,12,15...)
   vs one jump per 250 ms before.
+- 0.3.4 published and installed on the unit 2026-12-25 via the updater (miio_fw2; 0.3.3 kept in miio_fw1); gz download 1,125,641 bytes; boot guard healthy, HomeKit chip pairing, BT proxy client back, 133 KB internal free (low 115 KB).
