@@ -890,3 +890,4 @@ boot logo, all screensaver previews).
 
 ### 0.3.7 (2026-12-25): middle tap turns the tiles
 - On the tiles page a middle tap plays the ring turn (tiles_draw dir +1 over 420 ms, frames in an internal-RAM buffer) and the next reading becomes the big tile; saved as settings tile_big (same as Settings → Pages → Big tile). Ends still change page; a long middle press still opens the menu. If the status bar is hidden it slides back first. Emulator: CO2 → Temp → RH, ~51 frames per turn.
+- 0.3.7 published (bin 1,715,472 B, gz 1,152,023 B) and installed on the unit 2026-12-25 via the updater (gz, miio_fw1; 0.3.6 kept in miio_fw2): boot guard healthy, HomeKit paired via chip, BT proxy client back, 133 KB internal free.
