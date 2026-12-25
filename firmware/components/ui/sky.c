@@ -124,7 +124,7 @@ void game_sky(QueueHandle_t q, uint8_t *fb, void (*show)(const uint8_t *fb)) {
     touch_event_t e;
     bool tap = false;
     while (xQueueReceive(q, &e, 0)) {
-      if (e.kind == TOUCH_TAP) tap = true;
+      if (e.kind == TOUCH_TAP || e.kind == TOUCH_RELEASE) tap = true;  // any short press, anywhere
       if (e.kind == TOUCH_LONG && e.zone == 1 && (st == READY || st == OVER)) {
         ESP_LOGI(TAG, "left, best %d", s_best);
         while (touch_down()) vTaskDelay(pdMS_TO_TICKS(10));
@@ -133,7 +133,7 @@ void game_sky(QueueHandle_t q, uint8_t *fb, void (*show)(const uint8_t *fb)) {
       }
     }
     if (((st == READY || st == OVER) && now - t_input > IDLE_MS * 1000LL) || ui_updating()) return;
-    if ((st == READY && press) || (st == OVER && tap && now - t_over > 600000)) {
+    if ((st == READY && tap) || (st == OVER && tap && now - t_over > 600000)) {
       memset(towers, 0, sizeof towers);
       y = 60, vy = LIFT_V, speed = SPEED0, score = 0, last_gap = 50 - GAP0 / 2 + 20, new_best = false;
       for (int i = 0; i < MAX_TOWERS; i++) towers[i].x = GFX_W + 30 + i * SPACING;  // first spawned below
