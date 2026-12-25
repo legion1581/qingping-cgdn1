@@ -873,3 +873,4 @@ boot logo, all screensaver previews).
   shrinks): QR of hk_status.payload at 4 px + the code in three groups; leaves once paired.
 - components/qrcode: Project Nayuki's QR Code generator (MIT), unchanged.
 - Release image 1,712,816 B (+36 KB: WPS, QR, screens); ~253 KB free in the slot.
+- 0.3.5 published and installed on the unit 2026-12-25 via the updater (miio_fw1; 0.3.4 kept in miio_fw2); gz 1,150,884 bytes; boot guard healthy, HomeKit chip pairing, BT proxy client back, 134 KB internal free (low 116 KB). Slider keyboard, WPS and the phone QR's first screen still to be tried on the unit.
