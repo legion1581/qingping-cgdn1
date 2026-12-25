@@ -826,3 +826,4 @@ boot logo, all screensaver previews).
 - Emulator: Settings page 24,0,74 (purple), menu purple, Temp blue, Tiles green; rainbow
   sampled through the full hue range during a .gz upload; game -> update screen mid-game;
   paddle follows drags to both edges.
+- 0.3.2 published and installed on the unit 2026-12-24 via the updater (miio_fw2; 0.3.1 kept in miio_fw1): healthy, HomeKit paired (chip), BT proxy client back, 135 KB internal free, slot 1,672,096 / 1,966,080.
