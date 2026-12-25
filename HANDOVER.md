@@ -810,3 +810,4 @@ boot logo, all screensaver previews).
   gzip of junk -> "not an ESP32 application image"; slot untouched each time.
 - Not run: the probe build (PROBE=1) with the EXT_RAM blob; the updater's .gz download (needs a
   published release).
+- 0.3.1 published and installed on the unit 2026-12-24 via the updater (plain .bin, as 0.2.45 can't unpack .gz; miio_fw1, 0.2.45 kept in miio_fw2): healthy, HomeKit paired (chip), BT proxy client back, 134 KB internal free, slot 1,662,928 / 1,966,080.
