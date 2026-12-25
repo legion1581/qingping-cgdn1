@@ -769,3 +769,4 @@ boot logo, all screensaver previews).
 - Emulator after a PC reboot: run `tools/btvirt.sh start`, then power-cycle the sim (the
   bridge mounts /tmp/bt-server-bredrle at QEMU start), else NimBLE logs HCI timeouts.
 - Release image 1636 KB of 1920 KB.
+- Installed on the unit 2026-12-24 via the updater (miio_fw2; 0.2.42 kept in miio_fw1): boot guard healthy, HomeKit paired (chip), 135 KB internal free, Home Assistant back on the BT proxy.
