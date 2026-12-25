@@ -719,3 +719,4 @@ boot logo, all screensaver previews).
   buffer; gfx_fill has a memset fast path. Emulator: 84 frames per 300 ms turn (was 47).
 - Hidden setting `oled_mhz` (POST /api/config, 0 = default: mono 2 MHz, grey 8 MHz) re-adds the panel SPI
   device live, to test a faster 1-bit panel clock. Not in the UI; untested above 2 MHz on the real panel.
+- Installed on the unit 2026-12-24 via the updater (miio_fw1; 0.2.37 kept in miio_fw2).
