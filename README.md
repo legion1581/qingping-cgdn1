@@ -22,7 +22,12 @@ cloud account, a month of history on the device, and a web page for everything.
 - **Web page** at `http://airmonitor-xxxx.local/`: readings, 30-day history, settings, status.
 - **Updates from GitHub releases**, installed when you tap Install.
 
-![Pages, carousel and screensavers](assets/demo.gif)
+<table><tr>
+<td width="57%"><img src="assets/demo.gif" alt="On the device: start-up logo, turning tiles, a page per reading, settings, typing a Wi-Fi password, five games and an update"></td>
+<td width="43%"><img src="assets/web-tour.gif" alt="The web page: live readings, history graphs, settings, status and dark mode"></td>
+</tr><tr>
+<td align="center"><b>On the device</b></td><td align="center"><b>The web page</b></td>
+</tr></table>
 
 ## Install
 

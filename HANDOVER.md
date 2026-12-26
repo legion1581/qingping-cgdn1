@@ -939,3 +939,8 @@ spreadsheets) and `utc_time`. Open like the other read-only pages. The page's Do
 button now saves this same file. Checked in the emulator against /api/history: 13,104 values,
 0 mismatches.
 - 0.3.14 installed on the unit 2026-12-25 via tools/ota_push.py into miio_fw2 (boot guard healthy, history kept), then published (bin 1,735,536 B, gz 1,165,230 B).
+
+- README tours redone for 0.3.14 (2026-12-25): assets/demo.gif (device) and assets/web-tour.gif (web page).
+  Names, addresses, codes and place in them are made up. Recorder and compositor: ~/.cache/qingping_cgdn1/tour.
+  Found on the way, not fixed yet: on Status > Software Update, "Download and Install" and the notes
+  show even when up to date (`hidden` loses to `.cell{display:flex}`; needs `[hidden]{display:none!important}`).
