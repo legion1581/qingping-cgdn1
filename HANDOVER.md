@@ -938,3 +938,4 @@ mean/min/max, with `local_time` (device time zone, "YYYY-MM-DD HH:MM:SS", read a
 spreadsheets) and `utc_time`. Open like the other read-only pages. The page's Download as CSV
 button now saves this same file. Checked in the emulator against /api/history: 13,104 values,
 0 mismatches.
+- 0.3.14 installed on the unit 2026-12-25 via tools/ota_push.py into miio_fw2 (boot guard healthy, history kept), then published (bin 1,735,536 B, gz 1,165,230 B).
