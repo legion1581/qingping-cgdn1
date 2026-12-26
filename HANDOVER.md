@@ -946,3 +946,4 @@ button now saves this same file. Checked in the emulator against /api/history: 1
 ### 0.3.15 (2026-12-25): hidden rows of the web page
 - `[hidden]{display:none!important}`: rows with `.cell{display:flex}` ignored `hidden`, so Status > Software Update
   showed "Download and Install" and the notes when already up to date.
+- 0.3.15 published and installed on the unit 2026-12-25 with its own updater (miio_fw1; 0.3.14 kept in miio_fw2): healthy, HomeKit paired (chip), proxy client back, no hidden rows showing.
