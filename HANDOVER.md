@@ -929,3 +929,4 @@ share of big rocks ramp up over 3 minutes. Any short press starts; after the gam
 press that began after it restarts (the finger is usually still down when the last ship goes).
 State lives in one PSRAM block for the run (the ui task's stack has ~3.5 KB spare). Best score in
 settings key star_best. PC autopilot (human-speed finger): runs of 20–136 s, 400–3100 points.
+- 0.3.13 published (bin 1,734,176 B, gz 1,164,231 B) and installed on the unit 2026-12-25 via the updater (gz) into miio_fw1; boot guard healthy, HomeKit chip-paired, BT proxy client back, 131,551 B internal free.
