@@ -942,5 +942,7 @@ button now saves this same file. Checked in the emulator against /api/history: 1
 
 - README tours redone for 0.3.14 (2026-12-25): assets/demo.gif (device) and assets/web-tour.gif (web page).
   Names, addresses, codes and place in them are made up. Recorder and compositor: ~/.cache/qingping_cgdn1/tour.
-  Found on the way, not fixed yet: on Status > Software Update, "Download and Install" and the notes
-  show even when up to date (`hidden` loses to `.cell{display:flex}`; needs `[hidden]{display:none!important}`).
+
+### 0.3.15 (2026-12-25): hidden rows of the web page
+- `[hidden]{display:none!important}`: rows with `.cell{display:flex}` ignored `hidden`, so Status > Software Update
+  showed "Download and Install" and the notes when already up to date.
