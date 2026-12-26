@@ -30,3 +30,8 @@ int game_road_best(void);
 // it a lift. Gaps narrow as you go; a tower or the ground ends the run; the best is kept.
 void game_sky(QueueHandle_t touch_q, uint8_t *fb, void (*show)(const uint8_t *fb));
 int game_sky_best(void);
+
+// Star Guard: a ship at the bottom fires on its own and follows the finger along the strip;
+// rocks drift down and break into smaller ones when shot. Three ships; the best is kept.
+void game_star(QueueHandle_t touch_q, uint8_t *fb, void (*show)(const uint8_t *fb));
+int game_star_best(void);

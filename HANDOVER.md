@@ -917,3 +917,15 @@ boot logo, all screensaver previews).
 - On the unit most Sky Hop presses were short slides (the log: drags of 100–180 units ending at the right end), which lifted (any finger landing counts) but didn't restart after a crash: only a clean TOUCH_TAP did. Now the start screen and the game-over screen take any short press anywhere (TOUCH_TAP or a drag's TOUCH_RELEASE; 0.6 s after the crash); holding the middle still leaves. Other games unchanged (a finger still on the strip at the crash would restart them on release). Emulator: start by a slide, lifts from an end tap and a slide, restarts from a slide and from an end tap, hold leaves.
 - Not changed: a touch-down "settling" filter was tried and dropped; the unit's log showed real slides, not a reading glitch.
 - 0.3.12 published (bin 1,726,224 B, gz 1,159,122 B) and installed on the unit 2026-12-25 via the updater (gz) into miio_fw2; boot guard healthy, HomeKit chip-paired, BT proxy client back, 131,923 B internal free.
+
+## 0.3.13: Star Guard
+
+Fifth game (ui/star.c, Settings → Games): the ship at the bottom follows the finger along the strip
+(absolute position, as Bounce Ball's paddle) and fires on its own every 190 ms. Rocks drift down:
+big (3 shots) breaks into two middle (2 shots), middle into two small (1 shot); 5/10/15 points. A
+broken big rock sometimes leaves a capsule: a three-way gun for 10 s. Three ships, 2 s untouchable
+after a loss (close rocks are cleared); rocks that get past cost nothing; spawn rate, speed and the
+share of big rocks ramp up over 3 minutes. Any short press starts; after the game is over only a
+press that began after it restarts (the finger is usually still down when the last ship goes).
+State lives in one PSRAM block for the run (the ui task's stack has ~3.5 KB spare). Best score in
+settings key star_best. PC autopilot (human-speed finger): runs of 20–136 s, 400–3100 points.
