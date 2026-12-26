@@ -302,7 +302,7 @@ nav.tabbar svg{width:28px;height:28px}
   <div class="cell"><div class="t">Stored<small>hourly averages, lows and highs, kept for 31 days</small></div><div class="v" id="histHours">—</div></div>
   <button class="cell" id="histCsv">Download as CSV</button>
   <button class="cell red" id="histClear">Clear History…</button>
-</div><div class="foot">Tap a reading on the Overview for its history; ⓘ explains its levels.</div></div>
+</div><div class="foot">Tap a reading on the Overview for its history; ⓘ explains its levels. For scripts and spreadsheets the same file is always at <b>/history.csv</b> on this address.</div></div>
 
 <div class="group"><h3>Battery</h3><div class="list">
   <div class="cell"><div class="t">Screen off after<small>0 = never (default 600)</small></div><input type="number" min="0" data-k="display_off_s" inputmode="numeric"><span class="unit">s</span></div>
@@ -945,22 +945,15 @@ async function setTz(quiet){
 }
 $("tzSet").onclick = () => setTz(false);
 
-// ------------------------------------------------------------------ history as CSV (hourly mean / min / max)
+// ------------------------------------------------------------------ history as CSV (the device writes the file)
 $("histCsv").onclick = async () => {
-  const keys = ["temp", "rh", "co2", "pm25", "pm10", "pm1"];
   try {
-    const all = await Promise.all(keys.map(k => api("/api/history?m=" + k)));
-    const n = all[0].mean.length, end = all[0].end;
-    const head = ["time"]; for (const k of keys) head.push(k + "_mean", k + "_min", k + "_max");
-    const lines = [head.join(",")];
-    for (let i = 0; i < n; i++) {
-      if (all.every(d => d.mean[i] === null)) continue;
-      const t = new Date((end - (n - i) * 3600) * 1000), row = [t.toISOString()];
-      for (const d of all) for (const a of [d.mean, d.min, d.max]) row.push(a[i] === null ? "" : +(a[i] / d.div).toFixed(1));
-      lines.push(row.join(","));
-    }
-    if (lines.length < 2) { toast("No history yet"); return; }
-    save(new Blob([lines.join("\n") + "\n"], {type: "text/csv"}), `cgdn1-history-${new Date().toISOString().slice(0, 10)}.csv`);
+    const r = await fetch("/history.csv");
+    if (!r.ok) throw new Error("The history could not be read");
+    const text = await r.text();
+    if (text.trim().split("\n").length < 2) { toast("No history yet"); return; }
+    const name = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "");
+    save(new Blob([text], {type: "text/csv"}), name ? name[1] : "cgdn1-history.csv");
   } catch(e){ toast(e.message); }
 };
 function save(blob, name){

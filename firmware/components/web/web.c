@@ -429,6 +429,84 @@ static esp_err_t history_get(httpd_req_t *req) {
   return ESP_OK;
 }
 
+// GET /history.csv: every stored hour of every reading, one row an hour, for spreadsheets and
+// scripts. The hour's start in local time first (spreadsheets read it as a date), then in UTC.
+static esp_err_t history_csv_get(httpd_req_t *req) {
+  static const char *const KEYS[HIST_METRICS] = {"temp", "rh", "co2", "pm25", "pm10", "pm1"};
+  typedef struct {
+    int16_t mean[HIST_HOURS], mn[HIST_HOURS], mx[HIST_HOURS];
+    uint16_t n[HIST_HOURS];
+    uint32_t end;
+    int cnt, scale;
+  } series_t;
+  series_t *d = heap_caps_calloc(HIST_METRICS, sizeof(series_t), MALLOC_CAP_SPIRAM);
+  char *buf = malloc(1024);
+  if (!d || !buf) {
+    free(d);
+    free(buf);
+    return send_err(req, "500 Internal Server Error", "out of memory");
+  }
+  uint32_t end = 0;
+  for (int m = 0; m < HIST_METRICS; m++) {
+    int k = hist_metric(KEYS[m]);
+    d[m].cnt = (int)hist_get(k, &d[m].end, d[m].mean, d[m].mn, d[m].mx, d[m].n);
+    d[m].scale = hist_scale(k);
+    if (d[m].cnt && d[m].end > end) end = d[m].end;
+  }
+  time_t now = time(NULL);
+  struct tm tm;
+  localtime_r(&now, &tm);
+  char day[16], disp[72];
+  strftime(day, sizeof(day), "%Y-%m-%d", &tm);
+  snprintf(disp, sizeof(disp), "attachment; filename=\"cgdn1-history-%s.csv\"", day);
+  httpd_resp_set_type(req, "text/csv; charset=utf-8");
+  httpd_resp_set_hdr(req, "Content-Disposition", disp);
+  httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+  int len = snprintf(buf, 1024, "local_time,utc_time");
+  for (int m = 0; m < HIST_METRICS; m++) {
+    len += snprintf(buf + len, 1024 - len, ",%s_mean,%s_min,%s_max", KEYS[m], KEYS[m], KEYS[m]);
+  }
+  len += snprintf(buf + len, 1024 - len, "\r\n");
+  esp_err_t err = ESP_OK;
+  for (uint32_t hour = end > HIST_HOURS ? end - HIST_HOURS : 0; hour < end && err == ESP_OK; hour++) {
+    // each series by its own end: the hour may turn over between two of the reads above
+    int at[HIST_METRICS];
+    bool any = false;
+    for (int m = 0; m < HIST_METRICS; m++) {
+      int i = d[m].cnt - (int)(d[m].end - hour);
+      at[m] = i >= 0 && i < d[m].cnt && d[m].n[i] ? i : -1;
+      if (at[m] >= 0) any = true;
+    }
+    if (!any) continue;
+    time_t t = (time_t)hour * 3600;
+    localtime_r(&t, &tm);
+    len += strftime(buf + len, 1024 - len, "%Y-%m-%d %H:%M:%S", &tm);
+    gmtime_r(&t, &tm);
+    len += strftime(buf + len, 1024 - len, ",%Y-%m-%dT%H:%M:%SZ", &tm);
+    for (int m = 0; m < HIST_METRICS; m++) {
+      int i = at[m];
+      if (i < 0) {
+        len += snprintf(buf + len, 1024 - len, ",,,");
+      } else if (d[m].scale == 1) {
+        len += snprintf(buf + len, 1024 - len, ",%d,%d,%d", d[m].mean[i], d[m].mn[i], d[m].mx[i]);
+      } else {
+        double k = d[m].scale;
+        len += snprintf(buf + len, 1024 - len, ",%.1f,%.1f,%.1f", d[m].mean[i] / k, d[m].mn[i] / k, d[m].mx[i] / k);
+      }
+    }
+    len += snprintf(buf + len, 1024 - len, "\r\n");
+    if (len > 700) {  // a row is under 200 characters
+      err = httpd_resp_send_chunk(req, buf, len);
+      len = 0;
+    }
+  }
+  if (err == ESP_OK && len) err = httpd_resp_send_chunk(req, buf, len);
+  if (err == ESP_OK) err = httpd_resp_send_chunk(req, NULL, 0);
+  free(d);
+  free(buf);
+  return err;
+}
+
 static esp_err_t history_clear_post(httpd_req_t *req) {
   if (!authorized(req)) {
     return ESP_OK;
@@ -1009,6 +1087,7 @@ void web_start(void (*ota_progress_cb)(int pct), void (*saver_cb)(void)) {
       {.uri = "/api/co2/calibrate", .method = HTTP_POST, .handler = co2_cal_post},
       {.uri = "/api/levels", .method = HTTP_GET, .handler = levels_get},
       {.uri = "/api/history", .method = HTTP_GET, .handler = history_get},
+      {.uri = "/history.csv", .method = HTTP_GET, .handler = history_csv_get},
       {.uri = "/api/history/clear", .method = HTTP_POST, .handler = history_clear_post},
   };
   for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) {

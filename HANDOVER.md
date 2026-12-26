@@ -930,3 +930,11 @@ press that began after it restarts (the finger is usually still down when the la
 State lives in one PSRAM block for the run (the ui task's stack has ~3.5 KB spare). Best score in
 settings key star_best. PC autopilot (human-speed finger): runs of 20–136 s, 400–3100 points.
 - 0.3.13 published (bin 1,734,176 B, gz 1,164,231 B) and installed on the unit 2026-12-25 via the updater (gz) into miio_fw1; boot guard healthy, HomeKit chip-paired, BT proxy client back, 131,551 B internal free.
+
+## 0.3.14: /history.csv
+
+GET /history.csv (web.c history_csv_get): all stored hours, one row an hour, every reading's
+mean/min/max, with `local_time` (device time zone, "YYYY-MM-DD HH:MM:SS", read as a date by
+spreadsheets) and `utc_time`. Open like the other read-only pages. The page's Download as CSV
+button now saves this same file. Checked in the emulator against /api/history: 13,104 values,
+0 mismatches.
